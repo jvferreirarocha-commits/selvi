@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Selvi · Medicina em jogo</title>
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;overflow:hidden;overscroll-behavior:none;height:100%;background:#230d19}
+body{font-family:Arial,sans-serif;color:#fff5ed}
+main{position:relative;isolation:isolate;height:100vh;height:100dvh;overflow:hidden;background:radial-gradient(ellipse at 73% 51%,#78263fc9,transparent 48%),radial-gradient(ellipse at 10% 0%,#69203b69,transparent 65%),linear-gradient(132deg,#341020,#250c1a 65%,#1c0915);--side:7.5vw;--size:min(48vw,77dvh)}
+.logo{position:absolute;right:5vw;top:max(4.4dvh,env(safe-area-inset-top));width:clamp(107px,11vw,215px);animation:show 1s both}
+.intro{position:absolute;left:var(--side);width:41vw;top:50%;transform:translateY(-50%)}
+.trace{width:min(9vw,17dvh);color:#efa2b4;display:block;animation:show 1s both}
+.trace path{stroke-dasharray:230;animation:draw 1.8s ease-out both}
+h1{font:normal min(5.1vw,9dvh)/1.1 Georgia,serif;letter-spacing:-.05em;margin:2.2dvh 0 2dvh;animation:show .9s .1s both}
+em{color:#f4aabb}
+p{font-size:clamp(16px,min(1.4vw,2.45dvh),26px);line-height:1.55;margin:0;color:#eed8de;max-width:25em;text-wrap:pretty;animation:show .9s .22s both}
+ul{list-style:none;padding:0;margin:5dvh 0 0;width:94%}
+li{display:flex;align-items:center;gap:1.6vw;height:clamp(48px,10.2dvh,132px);border-top:1px solid #ffcbda36;animation:show .75s calc(.32s + var(--i)*.11s) both;font:normal min(2.6vw,4.8dvh)/1.1 Georgia,serif;letter-spacing:-.025em}
+li:last-child{border-bottom:1px solid #ffcbda36}
+svg{fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round}
+li svg{width:min(2.45vw,4.8dvh);height:auto;stroke-width:1.35;color:#f4aabd}
+li .lock{margin-left:auto;width:clamp(15px,1.4vw,26px);color:#d8a3b1;stroke-width:1.6;margin-right:.5vw}
+.scene{width:var(--size);aspect-ratio:1;position:absolute;left:73%;top:52%;transform:translate(-50%,-50%);mix-blend-mode:screen;pointer-events:none}
+.field{position:absolute;inset:0;animation:appear 1.6s both}
+.orbit{position:absolute;inset:3%;border:1px solid #fbaaac4d;border-radius:50%;animation:spin 85s linear infinite}
+.orbit:before,.orbit:after{content:'';position:absolute;left:50%;top:0;transform:translate(-50%,-50%);border-radius:50%;width:.5vw;height:.5vw;background:#ffd1bf;box-shadow:0 0 10px #ff9393,0 0 20px #f77787}
+.orbit:after{top:100%;width:.32vw;height:.32vw}
+.outer{inset:-2%;border-style:dashed;opacity:.55;animation-duration:154s;animation-direction:reverse}
+.inner{inset:10%;animation-duration:64s;animation-direction:reverse;border-color:#ffb7b735}
+.ticks{position:absolute;inset:5%;border-radius:50%;background:repeating-conic-gradient(#ffa9a967 0deg .23deg,transparent .23deg 3deg);mask:radial-gradient(closest-side,transparent 97%,black 97%);animation:spin 125s linear infinite}
+.floating{position:absolute;inset:10%;animation:float 7s ease-in-out infinite}
+.heart{width:100%;display:block;animation:beat 2.1s ease-in-out infinite;user-select:none}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@keyframes draw{from{stroke-dashoffset:230}to{stroke-dashoffset:0}}
+@keyframes appear{from{opacity:0;transform:scale(.91)}to{opacity:1;transform:none}}
+@keyframes show{from{opacity:0;transform:translateY(15px)}to{opacity:1;transform:none}}
+@keyframes float{50%{transform:translateY(-1.6%)}}
+@keyframes beat{0%,28%,100%{transform:scale(1)}8%{transform:scale(1.026)}14%{transform:scale(1.005)}19%{transform:scale(1.017)}}
+@keyframes spin{from{transform:rotate(39deg)}to{transform:rotate(399deg)}}
+@media(min-aspect-ratio:2/1){.intro{width: min(41vw,88dvh)}.logo{width:23dvh}.scene{left:69%}li{height:10dvh;min-height:0}p{font-size:2.65dvh}}
+@media(max-aspect-ratio:11/10){
+main{--side:6vw;--size:min(57vw,44dvh)}
+.logo{right:6vw;width:18vw;top:4dvh}
+.intro{top:51%;width:46vw}
+h1{font-size:8.3vw;line-height:1.03}
+em{display:block}
+p{font-size:clamp(16px,2.15vw,24px);width:89%}
+.trace{width:14vw}
+.scene{left:75%;top:51%}
+li{height:8.4dvh;font-size:3.8vw;gap:2vw}
+li svg{width:3.6vw}.lock{width:2vw}
+ul{width:90%;margin-top:4dvh}
+}
+@media(max-aspect-ratio: 2/3),(max-width:600px) and (orientation:portrait){
+.logo{top:3dvh;width:26vw}
+main{--size:min(65vw,32dvh)}
+.scene{left:50%;top:24%}
+.intro{top:42%;transform:none;width:88vw;text-align:center}
+.trace{display:none}
+h1{font-size:min(9.4vw,5.3dvh);margin:0 0 1.2dvh}
+em{display:inline}
+p{margin:auto;width:100%;font-size:min(4.1vw,2.1dvh);line-height:1.4}
+ul{margin:3dvh auto 0;width:96%}
+li{height:8.3dvh;font-size:min(6.5vw,4.1dvh);gap:4vw}li svg{width:6vw}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}
+li a{display:flex;align-items:center;color:inherit;text-decoration:none;gap:inherit;width:100%;height:100%;transition:color .25s}li a span{margin-left:auto;background:#f7b2c3;color:#46142b;border-radius:32px;font:600 clamp(14px,1.1vw,20px) Arial;padding:.52em 1.25em;letter-spacing:0}li a:hover{color:#ffaac0}li a:hover span{background:#fff3ec}</style></head>
+<body><main>
+<canvas aria-hidden="true"></canvas>
+<img class="logo" src="logo.png" alt="Selvi">
+<div class="scene" aria-hidden="true"><div class="field"><div class="orbit outer"></div><div class="orbit"></div><div class="ticks"></div><div class="orbit inner"></div><div class="floating"><img class="heart" src="cor.webp" alt=""></div></div></div>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs><symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2.4"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/></symbol></defs></svg>
+<section class="intro">
+<svg class="trace" viewBox="0 0 125 32" stroke-width="1.6" aria-hidden="true"><path d="M1 17H34L40 11L46 22L54 2L63 30L71 13L76 17H122"/></svg>
+<h1>Medicina <em>em jogo.</em></h1>
+<p>A Selvi reúne jogos, resumos e simulados para estudantes e profissionais de medicina. Explore o corpo humano e teste seus conhecimentos.</p>
+<ul aria-label="Módulos da Selvi">
+<li style="--i:0" ><a href="anatomia.html"><svg viewBox="0 0 32 32"><circle cx="16" cy="5" r="3"/><path d="M3 9q13 4 26 0l-9 6-1 4 4 11h-3l-4-9-4 9H9l4-11-1-4z"/></svg>Anatomia<span>Explorar</span></a></li>
+<li style="--i:1" aria-disabled="true"><svg viewBox="0 0 32 32"><path d="M3 29q6 1 11-5l3-4-5-4zM13 17 26 3q1-1 2 0l1 1q1 1 0 2L16 19M22 8l3 3M20 10l3 3M18 12l3 3"/></svg>Cirurgia<svg class="lock" viewBox="0 0 24 24"><use href="#lock"/></svg></li>
+<li style="--i:2" aria-disabled="true"><svg viewBox="0 0 32 32"><path d="M16 8Q10 4 2 6v20q8-2 14 1 6-3 14-1V6q-8-2-14 2v19M6 11l6 1m-6 4 6 1m8-5 6-1m-6 6 6-1"/></svg>Resumos<svg class="lock" viewBox="0 0 24 24"><use href="#lock"/></svg></li>
+<li style="--i:3" aria-disabled="true"><svg viewBox="0 0 32 32"><path d="M11 6H6v23h20V6h-5M11 15l3 3 7-7M11 23h10"/><rect x="11" y="3" width="10" height="6" rx="2"/></svg>Simulados<svg class="lock" viewBox="0 0 24 24"><use href="#lock"/></svg></li>
+</ul></section>
+</main>
+<script>
+const c=document.querySelector('canvas'),ctx=c.getContext('2d'),motion=matchMedia('(prefers-reduced-motion: reduce)');
+const dust=Array.from({length:126},()=>[Math.random(),Math.random(),Math.random(),Math.random()*6.28]);
+function resize(){c.width=c.clientWidth;c.height=c.clientHeight}
+resize();addEventListener('resize',resize);
+function frame(t){
+ ctx.clearRect(0,0,c.width,c.height);
+ for(const [x,y,r,a] of dust){
+ ctx.fillStyle='rgba(255,186,165,'+(.32+.22*Math.sin(a+t*.0009))*(x<.48?.35:1)+')';
+ ctx.beginPath();ctx.arc(x*c.width+Math.sin(t*.00023+a)*10,((y+1-(t*.000013*(.3+r))%1)%1)*c.height,.45+r*1.05,0,7);ctx.fill()}
+ if(!motion.matches)requestAnimationFrame(frame)
+}
+motion.onchange=()=>{if(!motion.matches)requestAnimationFrame(frame)};frame(0)
+</script></body></html>

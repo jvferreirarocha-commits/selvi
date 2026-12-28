@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crânio · Anatomia | Selvi</title><link rel="stylesheet" href="atlas.css"><link rel="stylesheet" href="treino.css">
+</head>
+<body>
+<header><div><a href="niveis.html" class="back">Níveis do crânio</a><img src="logo.png" class="logo" alt="Selvi"></div></header>
+<main id="game">
+<div class="top">
+<h1><span>Crânio · </span><b></b></h1>
+<div class="rounds" aria-label="Rodada atual"><span>1</span><i></i><span>2</span><i></i><span>3</span></div>
+<button id="toggle" aria-controls="keyboard" aria-expanded="false"><svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="5" width="22" height="14" rx="3"/><path d="M4 9h2m1 0h2m1 0h2m1 0h2m1 0h3M4 12h2m1 0h2m1 0h2m1 0h2m1 0h3M7 15h10"/></svg>Teclado</button>
+</div>
+<div class="stage">
+<aside class="views">
+<div class="tag">Vistas</div>
+<button id="primary"><img alt=""><span>Principal</span></button>
+<button id="other"><img alt=""><span>Alternativa</span></button>
+</aside>
+<div class="display"><img id="bone" alt="Crânio translúcido com o osso a identificar em rosa" draggable="false"></div>
+<aside class="stats">
+<div class="tag">Tempo</div><time>0:00</time>
+<div class="progress"></div>
+<div id="counter"></div>
+</aside>
+</div>
+<div class="responses">
+<div class="label" id="instruction"></div>
+<label id="answer"><span id="tiles"></span><input type="text" autocomplete="off" inputmode="none" aria-label="Nome do osso" spellcheck="false" autocapitalize="off" aria-describedby="instruction message"></label>
+<p id="message" role="status"></p>
+<div class="assist"><button id="hint">Ver dica</button><button id="letter">+ 1 letra</button><button id="reveal">Revelar palavra</button></div>
+</div>
+<div id="keyboard" hidden aria-label="Teclado virtual"></div>
+</main>
+<section id="summary" hidden><div class="label">Anatomia · Crânio</div><h2></h2><p id="score"></p><p id="review"></p><button id="next"></button><a href="niveis.html">Voltar aos níveis</a></section>
+<script src="regioes.js"></script><script src="levels.js"></script><script src="cranio.js"></script></body></html>

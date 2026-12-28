@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Antes do treino · Crânio | Selvi</title>
+<link rel="stylesheet" href="atlas.css"><link rel="stylesheet" href="dicas.css">
+</head>
+<body>
+<header><div><a href="niveis.html" class="back">Níveis do crânio</a><img src="logo.png" class="logo" alt="Selvi"></div></header>
+<main>
+<section class="guide" aria-labelledby="title">
+<div class="label" id="kicker"></div>
+<h1 id="title"></h1>
+<p id="instruction">Toque em um nome para ver a estrutura em destaque.</p>
+<div id="groups"></div>
+<p id="tip"></p>
+</section>
+<figure>
+<div class="visual"><img id="preview" alt="" draggable="false" fetchpriority="high"></div>
+<div class="angles" role="group" aria-label="Escolher vista"><button type="button" aria-pressed="true">Principal</button><button type="button" aria-pressed="false">Alternativa</button></div>
+<figcaption aria-live="polite" aria-atomic="true"><h2 id="selected"></h2><p id="about"></p></figcaption>
+</figure>
+<div class="start"><p id="details"></p><a id="play">Começar treino <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
+</main>
+<script src="regioes.js"></script><script src="levels.js"></script><script src="dicas.js"></script>
+</body></html>
