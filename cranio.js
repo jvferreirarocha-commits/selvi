@@ -1,4 +1,5 @@
 'use strict'
+const byClue=!!document.querySelector('#clue')
 const params=new URLSearchParams(location.search)
 const levelNo=selectedLevel()
 const level=levels[levelNo-1]
@@ -93,18 +94,23 @@ function start(n){
  question()
 }
 function question(){
- const name=bones[order[idx]][0];word=name.replaceAll(' ','');fixed=round===1?2:0
+ const name=bones[order[idx]][0];word=name.replace(/[- ]/g,'');fixed=round===1?2:0
  guess=word.slice(0,fixed);revealed=help=miss=waiting=false;hint=''
+ if(byClue){
+ $('#clue').textContent=bones[order[idx]][1]
+ tiles.style.setProperty('--size',Math.min(8,83/(word.length+1))+'vw')
+ }else{
  loadViews(order[idx],"high")
  buttons.forEach((b,v)=>b.querySelector('img').src=images[order[idx]][v].src)
  view(0)
  if(idx+1<order.length)loadViews(order[idx+1],"low")
+ }
  $('#counter').textContent=(original?'Osso ':'Item ')+(idx+1)+' de '+order.length
  $('.progress').innerHTML=order.map((_,i)=>'<i class="'+(i<idx?'past':i===idx?'now':'')+'"></i>').join('')
  tiles.className=round?'slots':'guided'
  tiles.classList.toggle('long',word.length>9)
  tiles.classList.toggle('verylong',word.length>14)
- tiles.innerHTML=name.split(' ').map((part,j)=>'<span'+(j?' data-space':'')+'></span>'+'<span></span>'.repeat(part.length-1)).join('')
+ tiles.innerHTML=name.split(/[- ]/).map((part,j)=>'<span'+(j?' data-space':'')+'></span>'+'<span></span>'.repeat(part.length-1)).join('')
  $('#hint').disabled=false;$('#reveal').disabled=false
  input.value='';input.disabled=false
  input.focus({preventScroll:true})
@@ -120,7 +126,7 @@ function paint(){
  }
  const message=$('#message')
  message.dataset.status=waiting?'ok':wrong?'error':''
- message.textContent=waiting?'Correto! '+bones[order[idx]][0]+' · '+bones[order[idx]][1]:wrong?'Letra incorreta. Tente outra ou apague para corrigir.':hint||(!round?bones[order[idx]][1]:round===1?'Digite as letras que faltam.':'Identifique a estrutura em rosa.')
+ message.textContent=waiting?'Correto! '+bones[order[idx]][0]+' · '+bones[order[idx]][1]:wrong?'Letra incorreta. Tente outra ou apague para corrigir.':hint||(byClue?(!round?'Reescreva o nome acima.':round===1?'Complete o nome a partir das duas letras.':'Digite o nome que corresponde à pista.'):!round?bones[order[idx]][1]:round===1?'Digite as letras que faltam.':'Identifique a estrutura em rosa.')
  $('#letter').disabled=waiting||revealed
  $('#reveal').disabled=waiting||revealed
  $('#hint').disabled=waiting||!!hint
@@ -147,7 +153,7 @@ function type(k){
 function aid(mode){
  if(waiting||round===0)return
  help=true
- if(mode==='hint')hint=bones[order[idx]][1]
+ if(mode==='hint')hint=byClue?('Começa com '+word.slice(0,Math.min(3,word.length-1)).toUpperCase()+' · '+word.length+' letras. '+lesson.dica):bones[order[idx]][1]
  else{
  if(!norm(word).startsWith(norm(guess)))guess=guess.slice(0,-1)
  if(mode==='reveal'||guess.length+1>=word.length){

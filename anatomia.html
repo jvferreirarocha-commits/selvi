@@ -2,19 +2,27 @@
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Anatomia · Selvi</title><link rel="stylesheet" href="atlas.css">
-</head><body>
+<link rel="stylesheet" href="portal.css"></head><body>
 <header><div><a href="./" class="back">Menu inicial</a><img class="logo" src="logo.png" alt="Selvi"></div></header>
 <main class="library">
-<div class="title"><h1>Anatomia</h1><p>Escolha uma região do corpo para praticar.</p></div>
+<div class="title"><h1>Anatomia</h1><p>149 níveis em seis trilhas. Comece pelas dicas ou revise uma rodada.</p></div>
+<section class="tracks" aria-label="Trilhas por região"></section>
+<div class="nextTitle"><h2>Atlas ilustrado</h2><span>Treinos por imagem</span></div>
 <a class="featured" href="niveis.html">
 <div class="copy"><span class="label">Ossos da cabeça</span><h2>Crânio</h2><p>5 níveis <span>·</span> 3 rodadas por nível</p><strong><svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M4 2L18 10 4 18Z"/></svg>Escolher nível</strong></div>
 <div class="seal"><img src="ossos/reg0.webp" alt=""></div>
 </a>
 <div class="nextTitle"><h2>Outras regiões</h2><span>Treinos com dicas</span></div>
 <ul class="catalog"></ul>
-</main>
-<script src="regioes.js"></script>
+<footer>Material de estudo em revisão · <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/1-introduction" target="_blank" rel="noopener">OpenStax</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK499834/" target="_blank" rel="noopener">Crânio</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK549908/" target="_blank" rel="noopener">Tálamo</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK526056/" target="_blank" rel="noopener">Plexo braquial</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK553104/" target="_blank" rel="noopener">Abdome</a></footer></main>
+<script src="curso.js"></script><script src="regioes.js"></script>
 <script>
+function portal(){
+ const descr=['Crânio, sentidos e nervos cranianos','Córtex, cerebelo e vias nervosas','Vértebras, músculos e plexos','Coração, pulmões e mediastino','Ombro, braço, antebraço e mão','Parede, órgãos e vasos']
+ document.querySelector('.tracks').innerHTML=curso.map((r,i)=>'<a href="trilhas.html?r='+i+'"><small>'+r.ls.length+' níveis · '+countDone(i)+' concluídos<b>→</b></small><div><h2>'+r.nome+'</h2><p>'+descr[i]+'</p></div><progress value="'+countDone(i)+'" max="'+r.ls.length+'"></progress></a>').join('')
+}
+portal()
+window.addEventListener('pageshow',portal)
 const art=['col1','rib3','hip0','wrist4','foot0','arm2']
 Object.entries(anatomy).forEach(([slug,[title,items]],i)=>{
  const li=document.createElement('li')
