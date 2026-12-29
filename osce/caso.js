@@ -95,9 +95,48 @@ const tests={
  coag:['Coagulograma','Plasma','INR|1,0;TTPa|31 s;Referência do TTPa|25 a 36 s']
 }
 const actions={
- team:['Acionar equipe de emergência','Equipe chamada para avaliação imediata.'],
- monitor:['Monitorizar e obter acesso venoso','Monitor conectado e acesso venoso periférico obtido.'],
- cath:['Acionar hemodinâmica','Equipe de hemodinâmica acionada para avaliação imediata.']
+ team:['Mobilizar a equipe de emergência','A dor persistente exige avaliação imediata e suporte da equipe.'],
+ monitor:['Iniciar monitorização contínua e obter acesso venoso','A monitorização precoce ajuda a detectar arritmias. O acesso permite agir se houver deterioração.'],
+ cath:['Acionar a hemodinâmica para intervenção imediata','Com o traçado disponível, a prioridade é a reperfusão. A equipe local pode realizar angioplastia sem demora.'],
+ right:['Solicitar ECG com derivações direitas V3R e V4R','Com o padrão inferior no ECG, essas derivações ajudam a avaliar o ventrículo direito. Não devem atrasar a reperfusão.'],
+ reassess:['Reavaliar dor, pressão e perfusão periférica','A reavaliação ajuda a identificar mudanças clínicas. É complementar e não substitui a monitorização contínua.'],
+ oxygen:['Iniciar oxigênio suplementar de rotina','A saturação está em 97% em ar ambiente. Não há indicação de oxigênio de rotina neste quadro.',2],
+ echo:['Aguardar o ecocardiograma antes de definir o encaminhamento','O eco pode esclarecer dúvidas, mas aqui a espera atrasaria a reperfusão indicada pelo ECG.',3],
+ serial:['Aguardar nova troponina para decidir a conduta','Um valor inicial baixo não exclui infarto precoce. Neste caso, esperar nova coleta atrasaria a reperfusão.',5],
+ lysis:['Priorizar fibrinólise em vez de angioplastia primária','A angioplastia primária está disponível de imediato. A fibrinólise é alternativa em cenários específicos de demora, após avaliar contraindicações.',5],
+ discharge:['Liberar com retorno ambulatorial após a primeira troponina','Dor persistente e alterações isquêmicas no ECG tornam a alta insegura, mesmo com a primeira troponina abaixo do limite.',8]
+}
+function shuffledActions(){
+ const ids=Object.keys(actions)
+ for(let i=ids.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[ids[i],ids[j]]=[ids[j],ids[i]]
+ }
+ return ids
+}
+// Os segundos são pesos pedagógicos desta estação. As chaves preservam a ordem de eventos empatados.
+function evaluateActions(s){
+ const ids=Object.keys(s.time)
+ const log=ids.filter(id=>Object.hasOwn(actions,id)).map(id=>{
+  const [title,why,cost]=actions[id],at=s.time[id]
+  const afterECG=ids.includes('ecg')&&ids.indexOf('ecg')<ids.indexOf(id)
+  let points=0,detail=why
+  if(cost)points=-cost
+  else if(id==='team'||id==='monitor'){
+   const max=id==='team'?2:3
+   points=at<=120?max:1
+   if(points<max)detail+=' Crédito parcial após os dois primeiros minutos do jogo.'
+  }else if(id==='cath'||id==='right'){
+   if(!afterECG)detail='A decisão veio antes do ECG inicial, sem o traçado que a fundamentaria nesta estação. '+why
+   else if(id==='right')points=2
+   else{
+    points=at-s.time.ecg<=120?4:2
+    if(points===2)detail+=' Crédito parcial pela espera superior a dois minutos de jogo após solicitar o ECG.'
+   }
+  }
+  return {id,title,at,points,detail}
+ })
+ return {log,penalty:log.reduce((n,a)=>n+Math.max(0,-a.points),0)}
 }
 function grade(s){
  const grouped=[],has=(...keys)=>keys.every(k=>s.time[k]!=null)
@@ -131,7 +170,7 @@ function grade(s){
  area('Investigação')
  add(8,has('ecg'),'Solicitar ECG de 12 derivações')
  add(4,s.time.ecg<=120,'Priorizar o ECG nos primeiros 2 min do jogo',s.time.ecg+' s')
- add(3,has('trop'),'Solicitar troponina sem condicionar a decisão ao resultado')
+ add(3,has('trop'),'Solicitar troponina')
  area('Raciocínio clínico')
  const acute=(positive(dx,stemi)||positive(dx,/infarto|\biam\b/)&&positive(dx,/supra|elevacao.*st/))&&!/sem (supra|eleva)|\bnstemi\b/.test(dx)
  add(6,acute,'Reconhecer IAM com supra de ST',f.dx)
@@ -141,9 +180,31 @@ function grade(s){
  add(3,has('ecg')&&positive(arg,/supra|desnivel|eleva/)&&/avf|dii|d2|inferior/.test(arg),'Citar alteração do ST e território ou derivações na justificativa')
  add(3,/dissec|embol|\btep\b|pericard|pneumotorax|miocardite|sindrome aortica/.test(diff)&&diff.length>24,'Discutir outra causa grave de dor torácica com justificativa')
  area('Prioridades e conduta')
- add(4,has('team'),'Acionar equipe de emergência durante a consulta')
- add(3,has('monitor'),'Iniciar monitorização e acesso venoso')
- add(4,has('cath','ecg')&&s.time.cath>=s.time.ecg&&f.priority==='urgente'&&!hazard,'Após o ECG, acionar hemodinâmica e priorizar reperfusão')
+ const {log,penalty}=evaluateActions(s)
+ const legacy=!s.order
+ if(legacy){
+  add(4,has('team'),'Acionar equipe de emergência durante a consulta')
+  add(3,has('monitor'),'Iniciar monitorização e acesso venoso')
+  add(4,has('cath','ecg')&&s.time.cath>=s.time.ecg&&f.priority==='urgente'&&!hazard,'Após o ECG, acionar hemodinâmica e priorizar reperfusão')
+ }else{
+  for(const [id,max] of [['team',2],['monitor',3],['cath',4],['right',2]]){
+   const decision=log.find(x=>x.id===id),earned=decision?.points||0
+   group.max+=max
+   group.points+=earned
+   group.rows.push({max,earned,ok:earned===max,text:actions[id][0],note:decision?.detail||'Não registrada. '+actions[id][1]})
+  }
+ }
  add(4,!hazard&&f.priority==='urgente'&&positive(plan,/angioplast|hemodinam|reperfus|\b(icp|pci)\b|cateterismo/),'Registrar estratégia de reperfusão imediata na conduta')
- return {grouped,score:grouped.reduce((n,g)=>n+g.points,0),alerts:[!has('ecg')&&'Faltou solicitar o ECG.',(!has('team')||!has('monitor'))&&'Revise a abordagem inicial e a monitorização.',(hazard||!has('cath')||f.priority!=='urgente')&&'Revise a urgência da reperfusão. Neste cenário, o primeiro valor de troponina não deve atrasar o acionamento da hemodinâmica.'].filter(Boolean)}
+ if(!legacy&&penalty){
+  group.deducted=Math.min(penalty,group.points)
+  group.points-=group.deducted
+ }
+ const alerts=[
+  !has('ecg')&&'Faltou solicitar o ECG.',
+  (!has('team')||!has('monitor'))&&'Revise a abordagem inicial e a monitorização.',
+  (hazard||!has('cath')||f.priority!=='urgente'||has('serial'))&&'Revise a urgência da reperfusão. Neste cenário, o primeiro valor de troponina não deve atrasar o acionamento da hemodinâmica.',
+  has('discharge')&&'A alta proposta colocaria o paciente em risco.',
+  has('lysis')&&'A escolha da estratégia de reperfusão precisa considerar a disponibilidade imediata de angioplastia.'
+ ].filter(Boolean)
+ return {grouped,score:grouped.reduce((n,g)=>n+g.points,0),alerts,log:legacy?[]:log,penalty,deducted:group.deducted||0}
 }

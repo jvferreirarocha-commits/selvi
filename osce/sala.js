@@ -63,25 +63,26 @@ function brief(index,random){
  blind=random
  const c=cases[index]
  screen('brief','Casos clínicos')
- app.innerHTML=`<div class="sheet briefing"><div class="label">${random?'Sorteio · Especialidade oculta':c.specialty+' · '+c.difficulty}</div><h1>Antes de entrar</h1><p>Você está no pronto atendimento de um hospital com equipe de intervenção disponível. Atenda um adulto que acaba de chegar.</p><ol><li>Converse com o paciente e escolha os exames relevantes.</li><li>Use o botão <b>Acionar equipe</b> para solicitar suporte durante o atendimento.</li><li>Em <b>Finalizar</b>, registre seu raciocínio e envie a resposta.</li></ol><div class="notice">${ic('clock')}<div><b>${c.minutes} minutos, incluindo a conclusão</b><br>Ao zerar, o sistema envia o que estiver preenchido. Use fones para ouvir as auscultas.</div></div>
+ app.innerHTML=`<div class="sheet briefing"><div class="label">${random?'Sorteio · Especialidade oculta':c.specialty+' · '+c.difficulty}</div><h1>Antes de entrar</h1><p>Você está no pronto atendimento de um hospital com equipe de intervenção disponível. Atenda um adulto que acaba de chegar.</p><ol><li>Converse com o paciente e escolha os exames relevantes.</li><li>Em <b>Condutas médicas</b>, confirme as decisões na ordem em que você as tomaria. Escolhas inadequadas podem descontar pontos.</li><li>Em <b>Finalizar</b>, registre seu raciocínio e envie a resposta.</li></ol><div class="notice">${ic('clock')}<div><b>${c.minutes} minutos, incluindo a conclusão</b><br>Ao zerar, o sistema envia o que estiver preenchido. Use fones para ouvir as auscultas.</div></div>
  ${btn('start-'+index,'Iniciar atendimento'+ic('send'),'primary')}<p class="note">Paciente fictício · Chat roteirizado em português · Correção automática por critérios. Não insira dados pessoais.</p></div>`
 }
 function start(i){
  const duration=cases[i].minutes*60
- s={i,blind,duration,end:Date.now()+duration*1000,messages:[],time:{},form:{},done:false}
+ s={i,blind,order:shuffledActions(),duration,end:Date.now()+duration*1000,messages:[],time:{},form:{},done:false}
  save();room()
 }
 function room(){
+ if(!s.order){s.order=shuffledActions();save()}
  screen('room','Casos clínicos')
  app.innerHTML=`<section class="portrait"><img src="osce/carlos.webp" alt="Carlos sentado, com a mão no peito"><div><div class="label">Paciente simulado</div><h2>Carlos Henrique</h2><p>54 anos · Masculino</p></div></section>
  <div class="middle">
- <section class="sheet record"><h2>${ic('sheet')}Ficha do paciente</h2><dl><dt>Atendimento</dt><dd>Pronto atendimento</dd><dt>Queixa principal</dt><dd>“Uma dor forte no peito.”</dd><dt>Chegada</dt><dd>Acompanhado da esposa</dd></dl>${btn('team',ic('alert')+'Acionar equipe','soft full')}</section>
+ <section class="sheet record"><h2>${ic('sheet')}Ficha do paciente</h2><dl><dt>Atendimento</dt><dd>Pronto atendimento</dd><dt>Queixa principal</dt><dd>“Uma dor forte no peito.”</dd><dt>Chegada</dt><dd>Acompanhado da esposa</dd></dl>${btn('team',ic('sheet')+'Condutas médicas','soft full')}</section>
  <section class="sheet requests"><h2>${ic('lab')}Exames</h2><div id="requested"></div>${btn('labs','＋ Solicitar exames','primary full')}</section></div>
  <section class="sheet consult"><div class="line consultHead"><h2>Consulta</h2>${clock}${btn('final','Finalizar'+ic('send'),'primary')}</div>
  <div id="chat" role="log" aria-label="Conversa com Carlos"></div>
  <form id="write"><input aria-label="Pergunta ao paciente" autocomplete="off" maxlength="350" placeholder="Pergunte ao Carlos…" required><button aria-label="Enviar pergunta">${ic('send')}</button></form>
  <div class="exam"><div class="line"><div class="label">Exame físico</div><small id="nexam"></small></div><div id="tiles"></div></div></section>
- <div class="mobile">${btn('file',ic('sheet')+'Ficha')}${btn('labs',ic('lab')+'Exames')}${btn('team',ic('alert')+'Equipe')}</div>`
+ <div class="mobile">${btn('file',ic('sheet')+'Ficha')}${btn('labs',ic('lab')+'Exames')}${btn('team',ic('sheet')+'Condutas')}</div>`
  refresh();chat()
  $('#write').onsubmit=e=>{
   e.preventDefault();if(!left())return tick()
@@ -157,8 +158,31 @@ async function ecg(canvas){
  }
  }catch{if(canvas.isConnected){$('#fail').innerHTML='Falha ao carregar o ECG. '+btn('test-ecg','Tentar novamente','soft')}}
 }
-function team(){
- pop('Acionar equipe','<p>Registre as ações que deseja realizar agora.</p>'+Object.entries(actions).map(([k,[a,b]])=>has(k)?'<div class="ack">'+ic('check')+'<span>'+b+' <small>'+stamp(s.time[k])+'</small></span></div>':btn('act-'+k,a+' ↗','row')).join('')+btn('close','Voltar à consulta','soft full'))
+function team(last){
+ const done=Object.keys(s.time).filter(id=>Object.hasOwn(actions,id))
+ const available=s.order.filter(id=>!has(id))
+ const cards=available.map(id=>btn('pick-'+id,'<span>'+actions[id][0]+'</span>'+ic('send'),'option')).join('')
+ const history=done.map(id=>'<li><b>'+stamp(s.time[id])+'</b> '+actions[id][0]+'</li>').join('')
+ pop('Condutas médicas',`<div class="context">O hospital dispõe de ECG e angioplastia imediata. Escolha uma conduta por vez. A ordem e o tempo contam. Decisões inadequadas podem reduzir a nota.</div>
+ ${last?'<div class="recorded" role="status">Registrada em '+stamp(s.time[last])+' · '+actions[last][0]+'</div>':''}
+ ${done.length?'<details class="history"><summary>Condutas registradas ('+done.length+')</summary><ol>'+history+'</ol></details>':''}
+ <div class="options">${cards||'<p>Todas as opções foram registradas.</p>'}</div>
+ ${btn('close','Voltar à consulta','soft full')}`)
+ if(panel.open)panel.className='decisions'
+}
+function pick(id){
+ if(has(id)||!s.order.includes(id))return
+ pop('Confirmar conduta',`<div class="label">Decisão durante o atendimento</div><h3>${actions[id][0]}</h3>
+ <p>Ao confirmar, a decisão entra na avaliação com o horário atual e não pode ser desfeita. Você poderá registrar outras condutas.</p>
+ <div class="line">${btn('team','Voltar','soft')}${btn('act-'+id,'Confirmar','primary')}</div>`)
+ if(panel.open)panel.querySelector('[data-act="team"]').focus()
+}
+function timeline(log,penalty,deducted){
+ if(!s.order)return ''
+ return `<section class="sheet timeline"><h2>Suas decisões</h2>
+ <p class="note">Tempo decorrido desde o início. Os limites de dois minutos para o suporte inicial e para acionar a hemodinâmica após o ECG são critérios do jogo, não prazos clínicos.</p>
+ ${log.map(a=>`<div class="event"><b>${stamp(a.at)}</b><div><strong>${a.title}</strong><p>${a.detail}</p></div><span class="${a.points<0?'loss':a.points?'gain':''}">${a.points>0?'+':''}${a.points} pt</span></div>`).join('')||'<p>Nenhuma conduta registrada. Confira os itens que faltaram em Prioridades e conduta.</p>'}
+ ${penalty?'<div class="notice">As decisões inadequadas somaram '+penalty+' pontos de penalidade. Desconto aplicado em Prioridades e conduta — '+deducted+' de 15. A nota da área não pode ficar negativa.</div>':''}</section>`
 }
 const answers={
  trace:{none:'Não avaliei o traçado',normal:'Sem alterações isquêmicas',ant:'Supra de ST em V1 a V4',inf:'Supra de ST em DII, DIII e aVF',other:'Infra difuso de ST sem supra'},
@@ -190,13 +214,13 @@ function finish(expired){
 }
 function report(){
  screen('report','Casos clínicos')
- const {score,grouped,alerts}=grade(s)
+ const {score,grouped,alerts,log,penalty,deducted}=grade(s)
  const best=grouped.filter(g=>g.points<g.max).sort((a,b)=>a.points/a.max-b.points/b.max)[0]
  app.innerHTML=`<div class="label">Cardiologia · Estação 01 · ${s.expired?'Tempo esgotado':'Atendimento concluído'} · ${stamp(s.used)}</div>
  <div class="scoreHead"><div><h1>Seu desempenho</h1><p>${best?'Na próxima tentativa, dê atenção a '+best.name.toLowerCase()+'.':'Você cumpriu todos os critérios deste roteiro.'}</p></div><div class="score" style="--score:${score}%"><div>${score}<small>/100</small></div></div></div>
  ${alerts.length?'<div class="notice">'+ic('alert')+'<div><b>Pontos críticos</b><p>'+alerts.join(' ')+'</p></div></div>':''}
  <div class="two"><section class="sheet"><h2>Critérios da nota</h2><p class="note">Abra cada área para conferir os pontos e as evidências.</p>
- ${grouped.map(g=>`<details><summary>${g.name}<b>${g.points} / ${g.max}</b></summary>${g.rows.map(r=>`<div class="criterion ${r.ok?'ok':''}">${ic(r.ok?'check':'close')}<div>${r.text}${r.evidence?'<small>“'+esc(r.evidence)+'”</small>':''}</div><b>${r.ok?r.max:0}/${r.max}</b></div>`).join('')}</details>`).join('')}
+ ${grouped.map(g=>`<details><summary>${g.name}<b>${g.points} / ${g.max}</b></summary>${g.rows.map(r=>`<div class="criterion ${r.ok?'ok':''}">${ic(r.ok?'check':'close')}<div>${r.text}${r.note?'<small>'+r.note+'</small>':''}${r.evidence?'<small>“'+esc(r.evidence)+'”</small>':''}</div><b>${r.earned??(r.ok?r.max:0)}/${r.max}</b></div>`).join('')}${g.deducted?'<p class="note">Desconto por condutas inadequadas · −'+g.deducted+'</p>':''}</details>`).join('')}
  <p class="note">Nota formativa da Selvi. A correção usa ações, escolhas e expressões reconhecidas. Pode não reconhecer sinônimos nem contradições e não avalia a técnica manual. O limite de 2 min é do jogo.</p></section>
  <section class="sheet review"><div class="label">Discussão do caso</div><h2>Infarto com supra de ST inferior</h2>
  <p>O aperto retroesternal começou ao esforço e persistiu em repouso por 40 minutos. Irradiação para o braço esquerdo, sudorese e náusea reforçam a suspeita de isquemia.</p>
@@ -205,7 +229,7 @@ function report(){
  <p><b>Diferencial.</b> Dissecção aórtica merece atenção pela gravidade. Ausência de dor em rasgo ou assimetria de pulsos não a exclui. As gravações ilustram bulhas regulares e respiração sem ruídos adventícios evidentes.</p>
  <a href="trilhas.html?r=3&n=20">Revisar o caminho do sangue ↗</a>
  <p class="note"><a href="https://academic.oup.com/ehjacc/article/13/1/55/7280662">Diretriz ESC sobre síndromes coronarianas agudas</a> · <a href="https://linhasdecuidado.saude.gov.br/portal/infarto-agudo-do-miocardio/unidade-de-pronto-atendimento/acolhimento-triagem/">Ministério da Saúde</a></p></section></div>
- <details class="sources"><summary>Minha resposta e conversa</summary>${['dx','trace','sounds','reason','diff','priority','plan'].map(k=>'<p>'+esc(answers[k]?.[s.form[k]]||s.form[k]||'—')+'</p>').join('')}${s.messages.map(m=>'<p><b>'+esc(m.q)+'</b><br>'+esc(m.reply)+'</p>').join('')}</details>
+ ${timeline(log,penalty,deducted)}<details class="sources"><summary>Minha resposta e conversa</summary>${['dx','trace','sounds','reason','diff','priority','plan'].map(k=>'<p>'+esc(answers[k]?.[s.form[k]]||s.form[k]||'—')+'</p>').join('')}${s.messages.map(m=>'<p><b>'+esc(m.q)+'</b><br>'+esc(m.reply)+'</p>').join('')}</details>
  <div class="line end">${btn('exit','Casos clínicos','soft')}${btn('again','Refazer estação'+ic('send'),'primary')}</div>${sources()}`
 }
 function exit(){
@@ -229,7 +253,8 @@ document.addEventListener('click',e=>{
  case 'close':panel.close();break
  case 'phys':examine(k);break
  case 'team':team();break
- case 'act':mark(k);team();break
+ case 'pick':pick(k);break
+ case 'act':if(s.order.includes(k)&&!has(k)){mark(k);team(k)}break
  case 'labs':labs();break
  case 'test':test(k);break
  case 'file':pop('Ficha do paciente','<div class="person"><img src="osce/carlos.webp" alt="Carlos Henrique"><h3>Carlos Henrique<br>54 anos · Masculino</h3></div>'+$('.record dl').outerHTML+btn('close','Voltar','soft full'));break
