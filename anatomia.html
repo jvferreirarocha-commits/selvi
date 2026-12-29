@@ -2,8 +2,17 @@
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Anatomia ilustrada · Selvi</title><link rel="stylesheet" href="atlas.css">
-<link rel="stylesheet" href="portal.css?v=7"><link rel="stylesheet" href="explorar.css?v=9"></head><body>
+<link rel="stylesheet" href="portal.css?v=10"><link rel="stylesheet" href="explorar.css?v=9"></head><body>
 <header><div><a href="./" class="back">Menu inicial</a><img class="logo" src="logo.png" alt="Selvi"></div></header>
+<script>
+{
+ const bar=document.querySelector("body > header")
+ const updateHeader=()=>bar.classList.toggle("scrolled",window.scrollY>4)
+ window.addEventListener("scroll",updateHeader,{passive:true})
+ window.addEventListener("pageshow",updateHeader)
+ updateHeader()
+}
+</script>
 <main class="library">
 <section class="welcome" aria-labelledby="hello">
  <div class="intro">

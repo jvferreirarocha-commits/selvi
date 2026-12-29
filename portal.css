@@ -98,3 +98,16 @@ body:has(#reviewDialog[open]){overflow:hidden}
 @media(prefers-reduced-motion:reduce){.themes button,.specimen{transition:none}}
 .tracks a:nth-child(n+7) .art{background-image:url(vistas/novas.webp?v=7);background-size:300% 100%}
 .tracks a:nth-child(9){background:#faebea}
+
+html{scroll-padding-top:calc(clamp(60px,8.8dvh,82px) + 12px)}
+body>header{
+ position:sticky;top:0;z-index:20;
+ transition:background-color .24s ease,box-shadow .24s ease;
+}
+body>header.scrolled{
+ background-color:rgba(100,36,62,.87);
+ -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+ box-shadow:0 4px 16px rgba(57,25,39,.08);
+}
+@media(prefers-reduced-motion:reduce){body>header{transition:none}}
+@media(prefers-reduced-transparency:reduce){body>header.scrolled{background-color:#64243e}}
