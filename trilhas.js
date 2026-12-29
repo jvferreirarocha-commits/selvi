@@ -54,7 +54,7 @@ function render(){
  if(chapter&&l.parte!==chapter||!clean([l.parte,l.nome,...l.itens.map(x=>x?.[0])].join(' ')).includes(val))return
  if(prev!==l.parte){html+='<h2>'+l.parte+'</h2>';prev=l.parte}
  const target=targets(ri,i)
- html+=`<article id="l${i+1}"><span class="mini" aria-hidden="true" style="background-image:url(vistas/t${ri}.webp);background-size:500% ${Math.ceil(reg.ls.length/5)*100}%;background-position:${i%5*25}% ${Math.floor(i/5)*100/(Math.ceil(reg.ls.length/5)-1)}%"></span><div><h3><small>${number(i+1)}</small>${l.nome}</h3><p>${l.itens.length} para nomear${timed(l)?' · 3 min':''}</p></div><span class="state">${done(ri,i)?'✓ Concluído':'Não concluído'}</span><a class="start" href="${target.intro}">Iniciar</a><details><summary>Revisar</summary><div class="choices">${['Reescrever','Duas letras','Sem iniciais'].map((s,k)=>`<a href="${target.game}&revisao=${k+1}">Rodada ${k+1} · ${s}</a>`).join('')}</div></details></article>`
+ html+=`<article id="l${i+1}"><span class="mini" aria-hidden="true" style="background-image:url(vistas/t${ri}.webp?v=7);background-size:500% ${Math.ceil(reg.ls.length/5)*100}%;background-position:${i%5*25}% ${Math.floor(i/5)*100/(Math.ceil(reg.ls.length/5)-1)}%"></span><div><h3><small>${number(i+1)}</small>${l.nome}</h3><p>${l.itens.length} para nomear${timed(l)?' · 3 min':''}</p></div><span class="state">${done(ri,i)?'✓ Concluído':'Não concluído'}</span><a class="start" href="${target.intro}">Iniciar</a><details><summary>Revisar</summary><div class="choices">${['Reescrever','Duas letras','Sem iniciais'].map((s,k)=>`<a href="${target.game}&revisao=${k+1}">Rodada ${k+1} · ${s}</a>`).join('')}</div></details></article>`
  })
  document.querySelector('#rows').innerHTML=html||'<p>Nenhum nível encontrado.</p>'
  }

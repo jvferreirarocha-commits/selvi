@@ -17,7 +17,7 @@ footer{text-align:center;font-size:13px;padding:18px 0 28px;color:var(--soft)}fo
 .tracks a,.tracks a:nth-child(2n){background:#fffdfa;position:relative;isolation:isolate;overflow:hidden;gap:22px;padding:20px 22px;transition:.2s}
 .tracks a:nth-child(1),.tracks a:nth-child(5){background:#faebea}
 .tracks a:hover{transform:translateY(-3px);box-shadow:0 10px 28px #5a172510}
-.art{position:absolute;width:43%;aspect-ratio:1;top:47%;right:-2%;transform:translateY(-50%);background:url(vistas/capas.webp) no-repeat;background-size:300% 200%;z-index:-1;transition:.3s}
+.art{position:absolute;width:43%;aspect-ratio:1;top:47%;right:-2%;transform:translateY(-50%);background:url(vistas/capas.webp?v=7) no-repeat;background-size:300% 200%;z-index:-1;transition:.3s}
 .tracks a:hover .art{transform:translateY(-50%) scale(1.07)}
 .tracks h2,.tracks p{width:63%}.tracks h2{font-size:clamp(26px,2.4vw,34px);text-wrap:balance}.tracks p{margin-top:8px;min-height:40px;text-wrap:pretty}
 .tracks small{letter-spacing:.08em;text-transform:uppercase;font-size:11px;font-weight:600}
@@ -74,7 +74,7 @@ footer{line-height:1.7;font-size:12px;margin-top:24px}
 .themes{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px;padding:0}
 .themes button{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;border-radius:20px;border:1px solid #e9d9d5;background:radial-gradient(ellipse at 50% 24%,#fffcf7,transparent 62%),linear-gradient(#f5e4e4,#fffaf7);padding:16px 6px 13px;color:var(--wine);transition:.2s}
 .themes li:nth-child(even) button{background:radial-gradient(ellipse at 50% 24%,white,transparent 65%),linear-gradient(#f1e8dc,#fffaf7)}
-.specimen{display:block;width:100%;max-width:146px;aspect-ratio:1;background:url(vistas/temas.webp) var(--position) center/600% 100% no-repeat;transition:transform .28s}
+.specimen{display:block;width:100%;max-width:146px;aspect-ratio:1;background:url(vistas/temas.webp?v=7) var(--position) center/600% 100% no-repeat;transition:transform .28s}
 .themeName{font:clamp(20px,1.72vw,26px)/1.08 Georgia,serif;letter-spacing:-.04em;margin:9px 0;text-wrap:balance;flex:1;display:grid;align-items:center}
 .themes small{font-size:14px;color:var(--soft);display:flex;align-items:center;gap:9px}
 .themes small span{color:var(--wine);font-size:17px}
@@ -96,5 +96,5 @@ body:has(#reviewDialog[open]){overflow:hidden}
 @media(max-width:1050px){.themes{grid-template-columns:repeat(3,minmax(0,1fr))}.themeName{font-size:24px}}
 @media(max-width:600px){.revHead{display:block}.revHead p{margin-top:6px}.themes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.themes button{padding:10px 4px}.themeName{font-size:21px}.themes .specimen{max-width:115px}#reviewDialog{padding:20px}.revIntro h2{font-size:27px}}
 @media(prefers-reduced-motion:reduce){.themes button,.specimen{transition:none}}
-.tracks a:nth-child(n+7) .art{background-image:url(vistas/novas.webp);background-size:300% 100%}
+.tracks a:nth-child(n+7) .art{background-image:url(vistas/novas.webp?v=7);background-size:300% 100%}
 .tracks a:nth-child(9){background:#faebea}
