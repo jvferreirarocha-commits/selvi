@@ -248,3 +248,10 @@ if(!original){
  $('#summary a').href=menuHref
  input.setAttribute('aria-label','Nome da estrutura')
 }
+if(practice&&/^[0-5]$/.test(params.get('tema'))){
+ const originUrl=location.pathname.split('/').pop()+location.search.split('&revisao=')[0]
+ for(const link of [$('.back'),$('#summary a')]){
+  link.href='anatomia.html?tema='+params.get('tema')+'&origem='+encodeURIComponent(originUrl)+'#revisao'
+  link.textContent='Voltar à revisão'
+ }
+}

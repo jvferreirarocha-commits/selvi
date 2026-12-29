@@ -66,3 +66,33 @@ footer{line-height:1.7;font-size:12px;margin-top:24px}
  .welcome br{display:none}
  .welcome samp{font-size:clamp(17px,5vw,23px);gap:2px}
 }
+#revisao{margin:clamp(32px,5vh,60px) 0 30px}
+.revHead{display:flex;align-items:baseline;gap:22px;margin-bottom:20px;color:var(--wine)}
+.revHead h2{font-size:clamp(36px,3.5vw,48px)}
+.revHead p{color:var(--soft)}
+.revHead:after{content:"";height:1px;background:var(--line);flex:1;align-self:center}
+.themes{list-style:none;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:13px;padding:0}
+.themes button{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;border-radius:20px;border:1px solid #e9d9d5;background:radial-gradient(ellipse at 50% 24%,#fffcf7,transparent 62%),linear-gradient(#f5e4e4,#fffaf7);padding:16px 6px 13px;color:var(--wine);transition:.2s}
+.themes li:nth-child(even) button{background:radial-gradient(ellipse at 50% 24%,white,transparent 65%),linear-gradient(#f1e8dc,#fffaf7)}
+.specimen{display:block;width:100%;max-width:146px;aspect-ratio:1;background:url(vistas/temas.webp) var(--position) center/600% 100% no-repeat;transition:transform .28s}
+.themeName{font:clamp(20px,1.72vw,26px)/1.08 Georgia,serif;letter-spacing:-.04em;margin:9px 0;text-wrap:balance;flex:1;display:grid;align-items:center}
+.themes small{font-size:14px;color:var(--soft);display:flex;align-items:center;gap:9px}
+.themes small span{color:var(--wine);font-size:17px}
+.themes button:is(:hover,:focus-visible){border-color:#cd93a6;box-shadow:0 9px 22px #65243c12;transform:translateY(-3px)}
+.themes button:is(:hover,:focus-visible) .specimen{transform:scale(1.06)}
+#reviewDialog{background:#fffcf8;border:none;color:var(--wine);padding:26px;border-radius:25px;width:min(440px,93vw);max-height:92dvh;margin:auto;box-shadow:0 22px 70px #25061338}
+#reviewDialog::backdrop{background:#2d0e1c66;backdrop-filter:blur(5px)}
+body:has(#reviewDialog[open]){overflow:hidden}
+.dismiss{position:absolute;right:14px;top:14px;width:36px;height:36px;border-radius:50%;background:#f5e7e7;font:24px Arial}
+.revIntro{display:flex;gap:16px;align-items:center;margin:0 16px 15px 0}
+.revIntro .specimen{width:80px;flex:none}
+.revIntro h2{font-size:32px}
+#reviewDialog label,.roundPrompt{display:block;font-size:15px;margin:16px 0 7px}
+#reviewDialog select{margin-top:6px;border-radius:12px;border:1px solid var(--line);background:white;color:var(--ink);font:16px Arial;padding:12px;width:100%;text-overflow:ellipsis}
+.roundLinks a{display:flex;align-items:center;gap:12px;padding:11px 12px;background:#f7ecec;border-radius:13px;margin-top:6px}
+.roundLinks span{background:var(--wine);color:white;border-radius:50%;font:14px/30px Georgia;width:30px;text-align:center;flex:none}
+.roundLinks i{margin-left:auto;font-style:normal}
+.roundLinks a:is(:hover,:focus-visible){background:#efd5db}
+@media(max-width:1050px){.themes{grid-template-columns:repeat(3,minmax(0,1fr))}.themeName{font-size:24px}}
+@media(max-width:600px){.revHead{display:block}.revHead p{margin-top:6px}.themes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.themes button{padding:10px 4px}.themeName{font-size:21px}.themes .specimen{max-width:115px}#reviewDialog{padding:20px}.revIntro h2{font-size:27px}}
+@media(prefers-reduced-motion:reduce){.themes button,.specimen{transition:none}}

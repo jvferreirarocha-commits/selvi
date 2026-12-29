@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Anatomia ilustrada · Selvi</title><link rel="stylesheet" href="atlas.css">
-<link rel="stylesheet" href="portal.css?v=4"></head><body>
+<link rel="stylesheet" href="portal.css?v=5"></head><body>
 <header><div><a href="./" class="back">Menu inicial</a><img class="logo" src="logo.png" alt="Selvi"></div></header>
 <main class="library">
 <section class="welcome" aria-labelledby="hello">
@@ -18,8 +18,18 @@
 </section>
 <div class="title"><div><h1>Anatomia ilustrada</h1><p>Escolha uma região e identifique as estruturas em rosa.</p></div><div id="total"></div></div>
 <section class="tracks" aria-label="Trilhas por região"></section>
-<div class="nextTitle"><h2>Revisão de ossos</h2><a href="niveis.html">Crânio →</a></div>
-<ul class="catalog"></ul>
+<section id="revisao" aria-labelledby="revTitle">
+<div class="revHead"><h2 id="revTitle">Revisão</h2><p>Escolha um tema para praticar uma rodada.</p></div>
+<ul class="themes"></ul>
+<dialog id="reviewDialog" aria-labelledby="reviewName">
+<form method="dialog"><button aria-label="Fechar" class="dismiss">×</button></form>
+<div class="revIntro"><span class="specimen" aria-hidden="true"></span><div><span class="label">Revisão</span><h2 id="reviewName"></h2></div></div>
+<label>Região<select id="reviewRegion"></select></label>
+<label>Nível<select id="reviewLevel"></select></label>
+<p class="roundPrompt">Qual rodada você quer revisar?</p>
+<div class="roundLinks"></div>
+</dialog>
+</section>
 <footer>Ilustrações para estudo em revisão. Os esquemas indicam localizações aproximadas.<br>Novas vistas adaptadas e coloridas por Selvi a partir de <a href="https://github.com/LluisV/Z-Anatomy">Z-Anatomy</a>, sob <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, e <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International</a>. Novas ilustrações sob CC BY-SA 4.0.<br>Referências · <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/1-introduction" target="_blank" rel="noopener">OpenStax</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK499834/" target="_blank" rel="noopener">Crânio</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK549908/" target="_blank" rel="noopener">Tálamo</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK526056/" target="_blank" rel="noopener">Plexo braquial</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK553104/" target="_blank" rel="noopener">Abdome</a></footer></main>
 <script src="curso.js"></script><script src="regioes.js"></script>
 <script>
@@ -31,10 +41,4 @@ function portal(){
 }
 portal()
 window.addEventListener('pageshow',portal)
-const art=['col1','rib3','hip0','wrist4','foot0','arm2']
-Object.entries(anatomy).forEach(([slug,[title,items]],i)=>{
- const li=document.createElement('li')
- li.innerHTML='<a href="niveis.html?regiao='+slug+'"><img src="ossos/'+art[i]+'-0.webp" alt="">'+title+'<small>'+items.length+' níveis ›</small></a>'
- document.querySelector('.catalog').append(li)
-})
-</script></body></html>
+</script><script src="revisao.js"></script></body></html>
