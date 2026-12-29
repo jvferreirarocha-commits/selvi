@@ -1,0 +1,23 @@
+.ampliar,#expandido button,.deep nav a{appearance:none;border:1px solid #69253f30;background:#fffaf6ed;color:#68233e;font:500 14px/1.3 system-ui;border-radius:24px;padding:10px 16px;text-decoration:none;cursor:pointer}
+.ampliar{position:absolute;z-index:3;right:3px;top:2px;padding:6px 10px;font-size:12px}
+#bone,.prep figure img,#preview{cursor:zoom-in}
+#expandido{margin:auto;box-sizing:border-box;color:#68233e;background:#faf7f2;width:min(96vw,960px);max-width:98vw;height:92dvh;max-height:96dvh;padding:14px;border:none;border-radius:24px}
+#expandido::backdrop{background:#26121cd6}
+#expandido[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:10px}
+#expandido .zoomArea{position:relative;touch-action:none;overflow:hidden;cursor:grab;user-select:none}
+#expandido .zoomArea img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#expandido .controls{display:flex;gap:10px;justify-content:center}
+#expandido .controls:first-child{justify-content:space-between}
+#expandido button:hover,.ampliar:hover,.deep nav a:hover{background:#68233e;color:white}
+.insight:not(:empty){margin:16px 0;padding:5px 15px;border-left:2px solid #bc6987;color:#66434d;line-height:1.45;font-size:15px}
+.deep{margin:32px 0;display:grid;grid-template-columns:23% 1fr;align-items:center;gap:3%;padding:28px 4%;background:linear-gradient(120deg,#f6dcd9,#fffaf6 70%);border:1px solid #e8d9d4;border-radius:24px;color:#68233e}
+.deep img{width:100%;max-height:265px;object-fit:contain}
+.deep h2{font:400 clamp(30px,4vw,44px)/1.1 Georgia;margin:10px 0}
+.deep p{font-size:16px;line-height:1.45;max-width:65ch;color:#684d54}
+.deep nav{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
+.deep nav a{font-size:13px;padding:9px 13px}
+.deep nav a:first-child{background:#68233e;color:white}
+.biblio{margin:32px 0 12px;color:#68233e;line-height:1.6;font-size:15px}
+.biblio summary{cursor:pointer;font-weight:600}
+.biblio a{color:inherit;text-decoration:underline}
+@media(max-width:680px){.deep{display:block;padding:20px}.deep img{float:right;width:26%;margin:0 0 6px 6px}.deep nav{clear:both}.deep nav a{padding:8px 10px}.deep p{font-size:14px}.prep figure{top:0}}

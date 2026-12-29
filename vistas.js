@@ -1,19 +1,45 @@
 'use strict'
 const plates=Object.create(null), pending=new Map()
-function fetchPlate(id){
- const group=packs[id]
- if(plates[id])return Promise.resolve(plates[id])
+const redes=Object.create(null),grupos={"60":0,"61":0,"62":0,"63":0,"64":0,"65":0,"66":0,"67":1,"68":1,"69":1,"71":1,"72":1,"73":1,"74":2,"75":2,"76":2,"77":2,"78":2,"79":3,"80":3,"81":3,"82":3,"83":3,"84":3,"85":3,"86":4,"87":4,"88":4,"89":4,"90":4,"91":4,"92":5,"93":5,"94":5,"95":5,"96":6,"97":6,"98":6,"99":6,"100":6,"101":7,"105":7,"107":7,"126":7,"127":7,"257":7,"258":8,"259":8,"320":8,"321":8,"322":8,"323":8,"324":8,"325":9,"326":9,"328":9,"329":9,"332":9,"334":9,"335":9,"336":10,"337":10,"338":10,"340":10,"341":10,"342":10,"345":10,"346":10,"347":11,"348":11,"349":11,"352":11,"353":12,"354":12,"355":12,"356":12,"357":13,"358":13,"359":13,"360":13,"375":14,"376":14,"377":14,"379":14,"381":14,"382":15,"383":15,"384":15,"385":16,"386":16,"387":16,"388":16,"389":16,"390":17,"391":17,"392":17,"393":17,"394":18,"395":18,"396":18,"397":19,"398":19,"399":19,"401":19,"402":20,"403":20,"404":20,"405":20,"406":21,"407":21,"408":21,"409":22,"410":22,"411":22,"412":23,"442":23,"443":23,"444":23,"445":23,"447":23,"448":23,"449":23,"511":24,"512":24,"513":24,"514":24,"515":24,"516":24,"517":25,"518":25,"519":25,"520":25,"521":25,"557":25,"559":26,"560":26,"561":26,"562":26,"563":26,"564":26,"565":26,"566":26,"567":26,"568":27,"569":27,"570":27,"571":27,"572":27,"573":27,"574":27,"575":28,"576":28,"577":28,"578":28,"579":28,"580":28,"581":28,"582":28,"583":29,"584":29,"585":29,"586":29,"587":29,"588":30,"589":30,"590":30,"591":30,"592":30,"597":31,"622":31,"623":31,"624":31,"625":31,"626":31,"629":31,"630":31,"631":32,"634":32,"635":32,"636":32,"637":32,"638":33,"640":33,"671":33,"672":33,"673":33,"674":33,"675":33,"676":34,"677":34,"678":34,"679":34,"680":34,"799":34,"800":34,"801":34,"802":34,"803":35,"804":35,"805":35,"806":35,"807":35,"848":35,"849":35,"850":35,"851":35,"852":35,"853":35,"854":35,"855":35,"856":36,"857":36,"858":36,"859":36,"860":36,"861":36,"862":36,"863":36,"864":36,"865":37,"866":37,"867":37,"868":37,"869":37,"870":37,"871":37,"928":37,"929":37,"930":37,"931":37,"932":38,"933":38,"934":38,"935":38,"936":38,"937":38,"938":39,"939":39,"940":39,"941":39,"942":39,"943":39,"944":39,"945":39,"970":39,"971":39,"972":39,"973":40,"974":40}
+const nerve=id=>[[90,107],[126,127],[257,259],[341,360],[401,412],[569,570],[629,631],[636,638],[858,871]].some(([a,b])=>id>=a&&id<=b)
+function anglesFor(id){return id>=1000?['Conjunto','Detalhe']:id>=65&&id<=67?['Frente','Perfil']:['Principal','Alternativa']}
+async function soften(src,gold){
+ const im=new Image()
+ im.src=src
+ await im.decode()
+ const canvas=document.createElement('canvas'),w=canvas.width=im.naturalWidth,h=canvas.height=im.naturalHeight
+ const ctx=canvas.getContext('2d')
+ ctx.drawImage(im,0,0)
+ const px=ctx.getImageData(0,0,w,h),p=px.data
+ for(let i=0;i<p.length;i+=4){
+  if(p[i]-p[i+1]>31&&p[i+2]-p[i+1]>10){
+   if(gold){p[i+2]=p[i+1]*.32;p[i+1]=p[i]*.56+p[i+1]*.26;p[i]*=1.04}
+  }else p[i+3]*=.43
+ }
+ ctx.putImageData(px,0,0)
+ return canvas.toDataURL('image/png')
+}
+const softened=new Map()
+async function fetchPlate(id){
+ if(id>=1000)return [corte(id),corte(id,true)]
+ const fresh=id in grupos,db=fresh?redes:plates,group=fresh?'redes'+grupos[id]:'v'+packs[id]
  if(!pending.has(group)){
   pending.set(group,new Promise((ok,fail)=>{
    const script=document.createElement('script')
-   script.src='vistas/v'+group+'.js'+'?v=7'
+   script.src='vistas/'+group+'.js'+'?v=7'
    script.onload=()=>{script.remove();ok()}
    script.onerror=()=>{pending.delete(group);script.remove();fail(new Error('Falha de conexão'))}
    document.head.append(script)
   }))
  }
- return pending.get(group).then(()=>plates[id])
+ await pending.get(group)
+ if(!fresh&&(nerve(id)||[70,400,446,558,557].includes(id))){
+  if(!softened.has(id))softened.set(id,Promise.all(db[id].map(src=>soften(src,nerve(id)))).catch(()=>db[id]))
+  return softened.get(id)
+ }
+ return db[id]
 }
 function plateLabel(id){
- return schematic.has(id)?'Esquema · localização aproximada':''
+ if(id>=1000)return 'Esquema didático · sem escala'
+ return !(id in grupos)&&schematic.has(id)?'Esquema · localização aproximada':''
 }

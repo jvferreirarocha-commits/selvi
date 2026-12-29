@@ -16,6 +16,7 @@
   group.get(region).push({name,url})
  }
  curso.forEach((r,ri)=>r.ls.forEach((l,i)=>{
+  if([970,1020,1030].includes(l.first))addLevel(4,r.nome,(i+1)+' · '+l.nome,targets(ri,i).game)
   const key=classify(ri,l.parte)
   addLevel(key,r.nome,(i+1)+' · '+l.nome,targets(ri,i).game)
  }))

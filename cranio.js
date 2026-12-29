@@ -105,6 +105,7 @@ async function showPlate(id){
  try{
   const urls=await fetchPlate(figure)
   if(token!==revision)return
+  buttons.forEach((b,v)=>b.querySelector("span").textContent=anglesFor(figure)[v])
   images[id]=urls.map(src=>({src}))
   buttons.forEach((b,v)=>{b.querySelector('img').src=urls[v];b.disabled=false})
   view(0)
@@ -156,7 +157,7 @@ function paint(){
  }
  const message=$('#message')
  message.dataset.status=waiting?'ok':wrong?'error':''
- message.textContent=waiting?'Correto! '+bones[order[idx]][0]+(visual?'':' · '+bones[order[idx]][1]):wrong?'Letra incorreta. Tente outra ou apague para corrigir.':hint||(!round?(visual?'Reescreva o nome da estrutura em rosa.':bones[order[idx]][1]):round===1?'Digite as letras que faltam.':'Identifique a estrutura em rosa.')
+ message.textContent=waiting?'Correto! '+bones[order[idx]][0]+(visual?'':' · '+bones[order[idx]][1]):wrong?'Letra incorreta. Tente outra ou apague para corrigir.':hint||(!round?(visual?'Reescreva o nome da estrutura em destaque.':bones[order[idx]][1]):round===1?'Digite as letras que faltam.':'Identifique a estrutura em destaque.')
  $('#letter').disabled=waiting||revealed
  $('#reveal').disabled=waiting||revealed
  $('#hint').disabled=waiting||!!hint
@@ -238,6 +239,7 @@ input.oninput=e=>{
  for(const c of v)type(c)
 }
 document.addEventListener('keydown',e=>{
+ if(document.querySelector('#expandido[open]'))return
  if(e.altKey||e.metaKey||e.ctrlKey||e.isComposing||game.hidden)return
  if(e.key==='Backspace'||/^[a-záéíóúâêôãõçü]$/i.test(e.key)){
  e.preventDefault()
@@ -247,7 +249,7 @@ document.addEventListener('keydown',e=>{
 start(practice?practice-1:0)
 if(!original){
  $('h1 span').textContent=areaName+' · '
- $('#bone').alt='Estrutura em rosa · '+areaName
+ $('#bone').alt='Estrutura em destaque · '+areaName
  $('#summary a').href=menuHref
  input.setAttribute('aria-label','Nome da estrutura')
 }
