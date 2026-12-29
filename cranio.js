@@ -1,5 +1,6 @@
 'use strict'
-const byClue=!!document.querySelector('#clue')
+const visual=typeof lessonFigures!=='undefined'
+let loading=false,revision=0
 const params=new URLSearchParams(location.search)
 const levelNo=selectedLevel()
 const level=levels[levelNo-1]
@@ -45,7 +46,7 @@ function stopClock(){
  clearInterval(clock);clock=null
 }
 function tick(){
- if(clock==null||pausedAt!=null)return
+ if(clock==null||pausedAt!=null||loading)return
  elapsed=Math.floor((performance.now()-timeStart)/1000)
  showTime()
  if(limit&&elapsed>=limit){
@@ -93,12 +94,38 @@ function start(n){
  $('.assist').hidden=!n
  question()
 }
+async function showPlate(id){
+ const token=++revision,figure=lessonFigures[id],caption=$('#caption'),retryBtn=$('#retryImage')
+ loading=true
+ $('#bone').removeAttribute('src')
+ for(const b of buttons){b.disabled=true;b.querySelector('img').removeAttribute('src')}
+ caption.textContent='Carregando imagem…'
+ retryBtn.hidden=true
+ const start=performance.now()
+ try{
+  const urls=await fetchPlate(figure)
+  if(token!==revision)return
+  images[id]=urls.map(src=>({src}))
+  buttons.forEach((b,v)=>{b.querySelector('img').src=urls[v];b.disabled=false})
+  view(0)
+  caption.textContent=plateLabel(figure)
+  loading=false
+  if(clock!=null)timeStart+=performance.now()-start
+  if(idx+1<order.length)fetchPlate(lessonFigures[order[idx+1]]).catch(()=>{})
+ }catch{
+  if(token!==revision)return
+  caption.textContent='A imagem não carregou.'
+  retryBtn.hidden=false
+  retryBtn.onclick=()=>{if(clock!=null)timeStart+=performance.now()-start;showPlate(id)}
+ }
+}
 function question(){
  const name=bones[order[idx]][0];word=name.replace(/[- ]/g,'');fixed=round===1?2:0
  guess=word.slice(0,fixed);revealed=help=miss=waiting=false;hint=''
- if(byClue){
- $('#clue').textContent=bones[order[idx]][1]
- tiles.style.setProperty('--size',Math.min(8,83/(word.length+1))+'vw')
+ if(visual){
+ tiles.style.setProperty('--size',Math.min(8,79/(word.length+1))+'vw')
+ showPlate(order[idx])
+
  }else{
  loadViews(order[idx],"high")
  buttons.forEach((b,v)=>b.querySelector('img').src=images[order[idx]][v].src)
@@ -126,13 +153,13 @@ function paint(){
  }
  const message=$('#message')
  message.dataset.status=waiting?'ok':wrong?'error':''
- message.textContent=waiting?'Correto! '+bones[order[idx]][0]+' · '+bones[order[idx]][1]:wrong?'Letra incorreta. Tente outra ou apague para corrigir.':hint||(byClue?(!round?'Reescreva o nome acima.':round===1?'Complete o nome a partir das duas letras.':'Digite o nome que corresponde à pista.'):!round?bones[order[idx]][1]:round===1?'Digite as letras que faltam.':'Identifique a estrutura em rosa.')
+ message.textContent=waiting?'Correto! '+bones[order[idx]][0]+(visual?'':' · '+bones[order[idx]][1]):wrong?'Letra incorreta. Tente outra ou apague para corrigir.':hint||(!round?(visual?'Reescreva o nome da estrutura em rosa.':bones[order[idx]][1]):round===1?'Digite as letras que faltam.':'Identifique a estrutura em rosa.')
  $('#letter').disabled=waiting||revealed
  $('#reveal').disabled=waiting||revealed
  $('#hint').disabled=waiting||!!hint
 }
 function type(k){
- if(waiting||game.hidden)return
+ if(loading||waiting||game.hidden)return
  if(k==='Backspace'){
  if(guess.length>fixed)guess=guess.slice(0,-1)
  paint();return
@@ -151,9 +178,11 @@ function type(k){
  paint()
 }
 function aid(mode){
+ if(loading)return
  if(waiting||round===0)return
  help=true
- if(mode==='hint')hint=byClue?('Começa com '+word.slice(0,Math.min(3,word.length-1)).toUpperCase()+' · '+word.length+' letras. '+lesson.dica):bones[order[idx]][1]
+ if(mode==='hint')hint=bones[order[idx]][1]
+
  else{
  if(!norm(word).startsWith(norm(guess)))guess=guess.slice(0,-1)
  if(mode==='reveal'||guess.length+1>=word.length){

@@ -1,25 +1,22 @@
 <!doctype html>
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Anatomia · Selvi</title><link rel="stylesheet" href="atlas.css">
-<link rel="stylesheet" href="portal.css"></head><body>
+<title>Anatomia ilustrada · Selvi</title><link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="portal.css?v=3"></head><body>
 <header><div><a href="./" class="back">Menu inicial</a><img class="logo" src="logo.png" alt="Selvi"></div></header>
 <main class="library">
-<div class="title"><h1>Anatomia</h1><p>149 níveis em seis trilhas. Comece pelas dicas ou revise uma rodada.</p></div>
+<div class="title"><div><span class="label">Selvi · Estudo por região</span><h1>Anatomia ilustrada</h1><p>Escolha uma região e identifique as estruturas em rosa.</p></div><div id="total"></div></div>
 <section class="tracks" aria-label="Trilhas por região"></section>
-<div class="nextTitle"><h2>Atlas ilustrado</h2><span>Treinos por imagem</span></div>
-<a class="featured" href="niveis.html">
-<div class="copy"><span class="label">Ossos da cabeça</span><h2>Crânio</h2><p>5 níveis <span>·</span> 3 rodadas por nível</p><strong><svg width="16" height="16" viewBox="0 0 20 20" fill="currentColor"><path d="M4 2L18 10 4 18Z"/></svg>Escolher nível</strong></div>
-<div class="seal"><img src="ossos/reg0.webp" alt=""></div>
-</a>
-<div class="nextTitle"><h2>Outras regiões</h2><span>Treinos com dicas</span></div>
+<div class="nextTitle"><h2>Revisão de ossos</h2><a href="niveis.html">Crânio →</a></div>
 <ul class="catalog"></ul>
-<footer>Material de estudo em revisão · <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/1-introduction" target="_blank" rel="noopener">OpenStax</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK499834/" target="_blank" rel="noopener">Crânio</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK549908/" target="_blank" rel="noopener">Tálamo</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK526056/" target="_blank" rel="noopener">Plexo braquial</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK553104/" target="_blank" rel="noopener">Abdome</a></footer></main>
+<footer>Ilustrações para estudo em revisão. Os esquemas indicam localizações aproximadas.<br>Novas vistas adaptadas e coloridas por Selvi a partir de <a href="https://github.com/LluisV/Z-Anatomy">Z-Anatomy</a>, sob <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, e <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International</a>. Novas ilustrações sob CC BY-SA 4.0.<br>Referências · <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/1-introduction" target="_blank" rel="noopener">OpenStax</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK499834/" target="_blank" rel="noopener">Crânio</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK549908/" target="_blank" rel="noopener">Tálamo</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK526056/" target="_blank" rel="noopener">Plexo braquial</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK553104/" target="_blank" rel="noopener">Abdome</a></footer></main>
 <script src="curso.js"></script><script src="regioes.js"></script>
 <script>
 function portal(){
  const descr=['Crânio, sentidos e nervos cranianos','Córtex, cerebelo e vias nervosas','Vértebras, músculos e plexos','Coração, pulmões e mediastino','Ombro, braço, antebraço e mão','Parede, órgãos e vasos']
- document.querySelector('.tracks').innerHTML=curso.map((r,i)=>'<a href="trilhas.html?r='+i+'"><small>'+r.ls.length+' níveis · '+countDone(i)+' concluídos<b>→</b></small><div><h2>'+r.nome+'</h2><p>'+descr[i]+'</p></div><progress value="'+countDone(i)+'" max="'+r.ls.length+'"></progress></a>').join('')
+ const completed=curso.map((_,i)=>countDone(i))
+ document.querySelector('#total').innerHTML='<strong>'+completed.reduce((a,b)=>a+b,0)+'</strong> / 149 níveis concluídos'
+ document.querySelector('.tracks').innerHTML=curso.map((r,i)=>`<a href="trilhas.html?r=${i}"><span class="art" style="background-position:${i%3*50}% ${i<3?0:100}%"></span><small>0${i+1} &nbsp; / &nbsp; ${r.ls.length} níveis <b>↗</b></small><div><h2>${r.nome}</h2><p>${descr[i]}</p></div><div class="meter"><progress aria-label="Níveis concluídos" value="${completed[i]}" max="${r.ls.length}"></progress>${completed[i]} / ${r.ls.length}</div></a>`).join('')
 }
 portal()
 window.addEventListener('pageshow',portal)

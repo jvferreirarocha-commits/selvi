@@ -9,4 +9,4 @@ function markComplete(){
 }
 document.querySelector('.back').href=menuHref
 document.querySelector('.back').textContent=areaName
-document.querySelector('#topic').textContent=lesson.nome
+const lessonFigures=figureIds[ri][li-1]

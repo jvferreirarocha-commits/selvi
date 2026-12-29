@@ -82,3 +82,12 @@ time.urgent{color:#ac2144}
 @media(max-height:630px) and (min-width:621px){#game{grid-template-rows:auto minmax(120px,1fr) auto auto}.views .tag{display:none}.views button{margin-top:4px}.keys button{height:30px}.responses{margin:0}#message{font-size:13px;min-height:2em}#answer{height:8dvh}#keyboard{margin-top:3px}.top{padding:3px 0}.assist button{padding:5px 10px}}
 #tiles.guided.verylong{font-size:min(6.8vw,6.7dvh,65px)}
 #tiles.slots.verylong{font-size:min(4.35vw,6dvh,54px)}
+.visual #tiles.slots{font-size:min(var(--size),7dvh,76px)}
+.visual #tiles.guided{font-size:min(calc(var(--size)*1.25),8dvh,84px)}
+.visual #answer{max-width:100%}
+.visual .top h1{font-size:clamp(17px,2vw,32px)}
+.visual #bone{height:calc(100% - 25px);top:0}
+.visual #bone:not([src]),.visual .views img:not([src]){visibility:hidden}
+#caption{position:absolute;bottom:0;color:var(--soft);font-size:12px}
+#retryImage{padding:12px 16px;background:var(--wine);border-radius:32px;color:white}
+.visual .stats{min-width:0}.visual .progress i{min-width:0}
