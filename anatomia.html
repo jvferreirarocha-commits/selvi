@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Anatomia ilustrada · Selvi</title><link rel="stylesheet" href="atlas.css">
-<link rel="stylesheet" href="portal.css?v=7"><link rel="stylesheet" href="explorar.css?v=8"></head><body>
+<link rel="stylesheet" href="portal.css?v=7"><link rel="stylesheet" href="explorar.css?v=9"></head><body>
 <header><div><a href="./" class="back">Menu inicial</a><img class="logo" src="logo.png" alt="Selvi"></div></header>
 <main class="library">
 <section class="welcome" aria-labelledby="hello">
@@ -19,11 +19,11 @@
 <div class="title"><div><h1>Anatomia ilustrada</h1><p>Escolha uma região e identifique as estruturas em destaque. Os nervos aparecem em dourado.</p></div><div id="total"></div></div>
 <section class="tracks" aria-label="Trilhas por região"></section>
 <section class="deep" aria-labelledby="avancado">
-<img id="kidney" alt="Rim em corte com um ramo arterial destacado">
-<div><span class="label">Estudo avançado · 7 níveis</span>
+<div class="cycle"><a id="example"></a><button type="button" aria-label="Pausar troca de imagens"></button></div>
+<div><span class="label">Funções mais específicas · 7 níveis</span>
 <h2 id="avancado">Anatomia e função</h2>
 <p>Siga o sangue até o glomérulo e o filtrado pelo néfron. Explore também as camadas da suprarrenal e o trajeto do sangue pelo coração.</p>
-<nav id="advanced" aria-label="Níveis avançados"></nav></div></section>
+<nav id="advanced" aria-label="Funções mais específicas"></nav></div></section>
 <section id="revisao" aria-labelledby="revTitle">
 <div class="revHead"><h2 id="revTitle">Revisão</h2><p>Escolha um tema para praticar uma rodada.</p></div>
 <ul class="themes"></ul>
@@ -43,8 +43,45 @@
 <footer>Ilustrações para estudo em revisão. Os esquemas indicam localizações aproximadas.<br>Novas vistas adaptadas e coloridas por Selvi a partir de <a href="https://github.com/LluisV/Z-Anatomy">Z-Anatomy</a>, sob <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, e <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International</a>. Novas ilustrações sob CC BY-SA 4.0.<br>Referências · <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/1-introduction" target="_blank" rel="noopener">OpenStax</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK499834/" target="_blank" rel="noopener">Crânio</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK549908/" target="_blank" rel="noopener">Tálamo</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK526056/" target="_blank" rel="noopener">Plexo braquial</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK553104/" target="_blank" rel="noopener">Abdome</a></footer></main>
 <script src="cortes.js?v=8"></script><script src="curso.js?v=8"></script><script src="regioes.js"></script>
 <script>
-document.getElementById('kidney').src=corte(1022)
-document.getElementById('advanced').innerHTML=[5,3].flatMap(r=>curso[r].ls.map((l,i)=>l.first?'<a href="'+targets(r,i).intro+'">'+l.nome+' ↗</a>':'')).join('')
+const redes=Object.create(null)
+</script><script src="vistas/redes39.js?v=8"></script><script>
+;(()=>{
+ const box=document.querySelector('.deep'),nav=box.querySelector('nav'),example=box.querySelector('#example'),toggle=box.querySelector('button')
+ const frames=[1003,970,1022,1031,1045,1052,1066]
+ const entries=[5,3].flatMap(r=>curso[r].ls.flatMap((l,i)=>l.first?[{title:l.nome,url:targets(r,i).intro}]:[]))
+ let current=0,timer,paused=matchMedia('(prefers-reduced-motion: reduce)').matches
+ function show(index){
+  current=index
+  example.href=entries[index].url
+  slides.forEach(({link,img},i)=>{
+   img.classList.toggle('active',index===i)
+   img.setAttribute('aria-hidden',String(i!==index))
+   link.classList.toggle('active',index===i)
+  })
+ }
+ function play(){
+  clearInterval(timer)
+  toggle.textContent=paused?'▶':'Ⅱ'
+  toggle.setAttribute('aria-label',paused?'Iniciar troca de imagens':'Pausar troca de imagens')
+  if(!paused&&!document.hidden)timer=setInterval(()=>show((current+1)%slides.length),2000)
+ }
+ const slides=entries.map(({title,url},i)=>{
+  const link=document.createElement('a'),img=new Image()
+  img.alt=title
+  img.src=frames[i]===970?redes[970]?.[0]||corte(1020):corte(frames[i])
+  example.append(img)
+  link.href=url;link.textContent=title+' ↗'
+  nav.append(link)
+  link.onpointerenter=link.onfocus=()=>{show(i);clearInterval(timer)}
+  link.onpointerleave=link.onblur=play
+  return {link,img}
+ })
+ example.onpointerenter=example.onfocus=()=>clearInterval(timer)
+ example.onpointerleave=example.onblur=play
+ toggle.onclick=()=>{paused=!paused;play()}
+ document.addEventListener('visibilitychange',play)
+ show(0);play()
+})()
 function portal(){
  const descr=['Crânio, sentidos e nervos cranianos','Córtex, cerebelo e vias nervosas','Vértebras, músculos e plexos','Coração, pulmões e mediastino','Ombro, braço, antebraço e mão','Parede, órgãos e vasos','Anel pélvico, vasos e órgãos','Quadril, coxa, perna e pé','Do crânio aos pés, por sistema']
  const completed=curso.map((_,i)=>countDone(i))

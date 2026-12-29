@@ -11,13 +11,19 @@
 #expandido button:hover,.ampliar:hover,.deep nav a:hover{background:#68233e;color:white}
 .insight:not(:empty){margin:16px 0;padding:5px 15px;border-left:2px solid #bc6987;color:#66434d;line-height:1.45;font-size:15px}
 .deep{margin:32px 0;display:grid;grid-template-columns:23% 1fr;align-items:center;gap:3%;padding:28px 4%;background:linear-gradient(120deg,#f6dcd9,#fffaf6 70%);border:1px solid #e8d9d4;border-radius:24px;color:#68233e}
-.deep img{width:100%;max-height:265px;object-fit:contain}
+.deep .cycle{position:relative;aspect-ratio:1}
+.deep #example,.deep .cycle img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.deep .cycle img{opacity:0;transition:opacity .38s ease;pointer-events:none}
+.deep .cycle img.active{opacity:1}
+.deep .cycle button{position:absolute;bottom:0;left:0;border:1px solid #68233e24;border-radius:50%;width:30px;height:30px;background:#fffbf7;color:#68233e;cursor:pointer;font:600 12px system-ui;padding:0}
+.deep nav a{transition:background-color .28s,color .28s}
+@media(prefers-reduced-motion:reduce){.deep .cycle img,.deep nav a{transition:none}}
 .deep h2{font:400 clamp(30px,4vw,44px)/1.1 Georgia;margin:10px 0}
 .deep p{font-size:16px;line-height:1.45;max-width:65ch;color:#684d54}
 .deep nav{display:flex;flex-wrap:wrap;gap:7px;margin-top:16px}
 .deep nav a{font-size:13px;padding:9px 13px}
-.deep nav a:first-child{background:#68233e;color:white}
+.deep nav a.active{background:#68233e;color:white}
 .biblio{margin:32px 0 12px;color:#68233e;line-height:1.6;font-size:15px}
 .biblio summary{cursor:pointer;font-weight:600}
 .biblio a{color:inherit;text-decoration:underline}
-@media(max-width:680px){.deep{display:block;padding:20px}.deep img{float:right;width:26%;margin:0 0 6px 6px}.deep nav{clear:both}.deep nav a{padding:8px 10px}.deep p{font-size:14px}.prep figure{top:0}}
+@media(max-width:680px){.deep{display:block;padding:20px}.deep .cycle{float:right;width:33%;margin:0 0 12px 6px}.deep .cycle button{bottom:-10px;left:-6px;width:26px;height:26px}.deep nav{clear:both}.deep nav a{padding:8px 10px}.deep p{font-size:14px}.prep figure{top:0}}
