@@ -2,7 +2,7 @@
 <html lang="pt-BR"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Anatomia ilustrada · Selvi</title><link rel="stylesheet" href="atlas.css">
-<link rel="stylesheet" href="portal.css?v=5"></head><body>
+<link rel="stylesheet" href="portal.css?v=6"></head><body>
 <header><div><a href="./" class="back">Menu inicial</a><img class="logo" src="logo.png" alt="Selvi"></div></header>
 <main class="library">
 <section class="welcome" aria-labelledby="hello">
@@ -31,13 +31,13 @@
 </dialog>
 </section>
 <footer>Ilustrações para estudo em revisão. Os esquemas indicam localizações aproximadas.<br>Novas vistas adaptadas e coloridas por Selvi a partir de <a href="https://github.com/LluisV/Z-Anatomy">Z-Anatomy</a>, sob <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>, e <a href="https://dbarchive.biosciencedbc.jp/en/bodyparts3d/lic.html">BodyParts3D, © The Database Center for Life Science licensed under CC Attribution 4.0 International</a>. Novas ilustrações sob CC BY-SA 4.0.<br>Referências · <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/1-introduction" target="_blank" rel="noopener">OpenStax</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK499834/" target="_blank" rel="noopener">Crânio</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK549908/" target="_blank" rel="noopener">Tálamo</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK526056/" target="_blank" rel="noopener">Plexo braquial</a> · <a href="https://www.ncbi.nlm.nih.gov/books/NBK553104/" target="_blank" rel="noopener">Abdome</a></footer></main>
-<script src="curso.js"></script><script src="regioes.js"></script>
+<script src="curso.js?v=6"></script><script src="regioes.js"></script>
 <script>
 function portal(){
- const descr=['Crânio, sentidos e nervos cranianos','Córtex, cerebelo e vias nervosas','Vértebras, músculos e plexos','Coração, pulmões e mediastino','Ombro, braço, antebraço e mão','Parede, órgãos e vasos']
+ const descr=['Crânio, sentidos e nervos cranianos','Córtex, cerebelo e vias nervosas','Vértebras, músculos e plexos','Coração, pulmões e mediastino','Ombro, braço, antebraço e mão','Parede, órgãos e vasos','Anel pélvico, vasos e órgãos','Quadril, coxa, perna e pé','Do crânio aos pés, por sistema']
  const completed=curso.map((_,i)=>countDone(i))
- document.querySelector('#total').innerHTML='<strong>'+completed.reduce((a,b)=>a+b,0)+'</strong> / 149 níveis concluídos'
- document.querySelector('.tracks').innerHTML=curso.map((r,i)=>`<a href="trilhas.html?r=${i}"><span class="art" style="background-position:${i%3*50}% ${i<3?0:100}%"></span><small>0${i+1} &nbsp; / &nbsp; ${r.ls.length} níveis <b>↗</b></small><div><h2>${r.nome}</h2><p>${descr[i]}</p></div><div class="meter"><progress aria-label="Níveis concluídos" value="${completed[i]}" max="${r.ls.length}"></progress>${completed[i]} / ${r.ls.length}</div></a>`).join('')
+ document.querySelector('#total').innerHTML='<strong>'+completed.reduce((a,b)=>a+b,0)+'</strong> / '+curso.reduce((sum,r)=>sum+r.ls.length,0)+' níveis concluídos'
+ document.querySelector('.tracks').innerHTML=curso.map((r,i)=>`<a href="trilhas.html?r=${i}"><span class="art" style="background-position:${i%3*50}% ${i<3||i>=6?0:100}%"></span><small>0${i+1} &nbsp; / &nbsp; ${r.ls.length} níveis <b>↗</b></small><div><h2>${r.nome}</h2><p>${descr[i]}</p></div><div class="meter"><progress aria-label="Níveis concluídos" value="${completed[i]}" max="${r.ls.length}"></progress>${completed[i]} / ${r.ls.length}</div></a>`).join('')
 }
 portal()
 window.addEventListener('pageshow',portal)

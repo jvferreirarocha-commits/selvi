@@ -44,3 +44,6 @@ figure img:not([src]){visibility:hidden}
 .angles{justify-content:center}.angles button{border-radius:32px}
 figcaption{font-size:16px;color:var(--wine)}
 @media(max-width:820px){article{padding:10px;gap:9px}.mini{width:65px}article h3{font-size:17px}.prep{display:flex;flex-direction:column;padding-top:10px}.prep h1{font-size:34px}.prep figure{order:-1;position:static;width:100%}.prep figure img{height:32dvh}.angles{margin:8px auto 18px}.picker{max-height:24dvh;overflow:auto}.picker button{font-size:14px}.prep .lead{width:100%}.prep .start{margin:0}}
+.extensive .picker{max-height:36dvh;overflow:auto;scrollbar-color:#c692a3 transparent;scrollbar-width:thin;padding:4px;margin:10px 0}
+#lookup{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:16px;background:#fffdfa}
+@media(max-width:820px){.extensive .picker{max-height:20dvh}.extensive figure img{height:25dvh}.extensive .lead{padding-bottom:22px}}

@@ -91,3 +91,4 @@ time.urgent{color:#ac2144}
 #caption{position:absolute;bottom:0;color:var(--soft);font-size:12px}
 #retryImage{padding:12px 16px;background:var(--wine);border-radius:32px;color:white}
 .visual .stats{min-width:0}.visual .progress i{min-width:0}
+.progress.continuous{height:5px;border-radius:6px;background:linear-gradient(to right,var(--pink) var(--fill),#e1d6d3 var(--fill))}

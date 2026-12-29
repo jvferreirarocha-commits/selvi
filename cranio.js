@@ -133,7 +133,10 @@ function question(){
  if(idx+1<order.length)loadViews(order[idx+1],"low")
  }
  $('#counter').textContent=(original?'Osso ':'Item ')+(idx+1)+' de '+order.length
- $('.progress').innerHTML=order.map((_,i)=>'<i class="'+(i<idx?'past':i===idx?'now':'')+'"></i>').join('')
+ const progress=$('.progress')
+ progress.classList.toggle('continuous',order.length>20)
+ progress.style.setProperty('--fill',(idx+1)*100/order.length+'%')
+ progress.innerHTML=order.length>20?'':order.map((_,i)=>'<i class="'+(i<idx?'past':i===idx?'now':'')+'"></i>').join('')
  tiles.className=round?'slots':'guided'
  tiles.classList.toggle('long',word.length>9)
  tiles.classList.toggle('verylong',word.length>14)

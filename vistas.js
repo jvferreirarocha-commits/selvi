@@ -6,7 +6,7 @@ function fetchPlate(id){
  if(!pending.has(group)){
   pending.set(group,new Promise((ok,fail)=>{
    const script=document.createElement('script')
-   script.src='vistas/v'+group+'.js'
+   script.src='vistas/v'+group+'.js'+(group===26?'?v=6':'')
    script.onload=()=>{script.remove();ok()}
    script.onerror=()=>{pending.delete(group);script.remove();fail(new Error('Falha de conexão'))}
    document.head.append(script)

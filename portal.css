@@ -96,3 +96,5 @@ body:has(#reviewDialog[open]){overflow:hidden}
 @media(max-width:1050px){.themes{grid-template-columns:repeat(3,minmax(0,1fr))}.themeName{font-size:24px}}
 @media(max-width:600px){.revHead{display:block}.revHead p{margin-top:6px}.themes{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.themes button{padding:10px 4px}.themeName{font-size:21px}.themes .specimen{max-width:115px}#reviewDialog{padding:20px}.revIntro h2{font-size:27px}}
 @media(prefers-reduced-motion:reduce){.themes button,.specimen{transition:none}}
+.tracks a:nth-child(n+7) .art{background-image:url(vistas/novas.webp);background-size:300% 100%}
+.tracks a:nth-child(9){background:#faebea}

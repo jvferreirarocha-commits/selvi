@@ -9,11 +9,11 @@ function render(){
  if(lesson){
  if(lesson.link){location.replace(targets(ri,li-1).intro);return}
  setBack(listUrl+'#l'+li,reg.nome)
- root.className='library prep'
+ root.className='library prep'+(lesson.itens.length>20?' extensive':'')
  const ids=figureIds[ri][li-1]
  root.innerHTML=`<div class="lead"><div class="label">${lesson.parte} · Nível ${li}</div><h1>${lesson.nome}</h1>
  <p>${ids.length} para nomear · 3 rodadas ${timed(lesson)?'· 3 min por rodada':''}</p>
- <div class="picker">${lesson.itens.map(([name],i)=>`<button type="button" data-index="${i}">${name}</button>`).join('')}</div>
+ ${ids.length>20?'<input id="lookup" type="search" placeholder="Localizar estrutura" aria-label="Localizar estrutura">':''}<div class="picker">${lesson.itens.map(([name],i)=>`<button type="button" data-index="${i}">${name}</button>`).join('')}</div>
  <a class="start" href="${targets(ri,li-1).game}">Começar treino →</a></div>
  <figure><img alt=""><figcaption aria-live="polite"></figcaption><div class="angles"><button>Principal</button><button>Alternativa</button></div><button id="reload" hidden>Tentar novamente</button></figure>`
  const picture=root.querySelector('figure img'),caption=root.querySelector('figcaption'),reload=root.querySelector('#reload')
@@ -31,6 +31,11 @@ function render(){
    picture.src=pair[v];picture.alt=lesson.itens[index][0]
    caption.textContent=[picture.alt,plateLabel(id)].filter(Boolean).join(' · ')
   }catch{if(token===version){caption.textContent='Não foi possível abrir a imagem.';reload.hidden=false}}
+ }
+ const lookup=root.querySelector('#lookup')
+ if(lookup){
+  const normalize=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
+  lookup.oninput=()=>names.forEach(b=>b.hidden=!normalize(b.textContent).includes(normalize(lookup.value.trim())))
  }
  names.forEach((b,i)=>b.onclick=()=>choose(i,0))
  angles.forEach((b,i)=>b.onclick=()=>choose(selected,i))
