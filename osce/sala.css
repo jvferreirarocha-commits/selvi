@@ -195,3 +195,52 @@ dialog.decisions{width:min(94vw,820px)}
  .event span{padding:3px 6px}
  .event p{font-size:13px}
 }
+
+/* Como jogar */
+.howTitle{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+.howTitle b{border:1.5px solid;border-radius:50%;width:19px;line-height:17px}
+.howTitle button{border:1px solid #e5cbd2;padding:11px 17px}
+.how{padding:4vh 0;max-width:1120px}
+.how nav{display:flex;gap:6px;margin:6px 0 20px}
+.how nav button{flex:1;color:var(--muted);display:block;font:13px Arial;padding:9px 0}
+.how nav button:before{display:block;content:'';height:4px;border-radius:8px;background:var(--line);margin-bottom:10px}
+.how nav .passed:before,.how nav button:hover:before{background:var(--wine)}
+.how nav [aria-current]{color:var(--wine);font-weight:bold}
+.howCard{display:grid;grid-template-columns:58% 42%;border:1px solid var(--line);border-radius:25px;overflow:hidden;background:#fffdfa}
+.howDemo{background:linear-gradient(130deg,#f3dbde,#f9ede2);padding:5%;display:grid;align-items:center}
+.howText,.howScore{display:flex;flex-direction:column;gap:16px;padding:clamp(20px,3vw,42px)}
+.howText h2{line-height:1.08;outline:none}
+.howText aside{background:#f9f1ed;border-radius:14px;padding:16px;font-size:14px}
+.howText .line{margin-top:auto}
+.howRoom{display:grid;grid-template-columns:27fr 33fr 40fr;grid-template-rows:auto 1fr auto auto;gap:8px;font:13px/1.35 Arial;color:var(--wine)}
+.howZone,.howScore{background:#fffefa;border-radius:14px;padding:12px}
+.howZone{display:flex;flex-direction:column;text-align:left;align-items:stretch;opacity:.56;font:inherit;color:inherit;min-width:0}
+.howZone small{font-size:.93em}
+.howZone.lit,.howZone:hover,.howZone:focus-visible{opacity:1;box-shadow:0 0 0 2px var(--wine),0 10px 24px #67263f26}
+.howZone strong,.z0 span{font:normal 1.36em Georgia;letter-spacing:-.04em}
+.howZone.z0{grid-area:1/1/5/2;position:relative;overflow:hidden;justify-content:end;color:white}
+.z0 img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.z0 span{position:relative;margin:-12px;padding:34px 10px 15px;background:linear-gradient(transparent,#371326ed)}
+.z0 small{color:white;font-size:.7em;letter-spacing:0}
+.z1{grid-area:1/2/3/3}.z5{grid-area:3/2}.z4{grid-area:4/2}.z6{grid-area:1/3;flex-direction:row;align-items:center;justify-content:space-between}.z2{grid-area:2/3/4/4}.z3{grid-area:4/3}
+.z5 span,.z4 span,.z6 span,.z2 em,.z3 svg{border-radius:12px;background:var(--tint);padding:8px;font-style:normal}
+.z5 span,.z4 span,.z6 span{text-align:center;border-radius:30px;font-size:.95em}
+.z4 span,.z6 span,.z2 em+em{background:var(--wine);color:white}
+.z2 small,.z3 span{display:flex;align-items:center;justify-content:space-between;margin-top:auto}
+.z3 svg{width:23%;height:34px;padding:5px}
+.howScore{padding:20px;font-size:14px;gap:12px}
+.howBar{height:5px;margin-top:5px;background:var(--tint);border-radius:5px}
+.howBar div{height:100%;background:var(--wine);border-radius:inherit}
+@media(max-width:960px){
+ .howCard{grid-template-columns:100%}.how{max-width:650px}.howDemo{padding:4%}.how nav span{display:none}.how nav{margin:0}.how nav button{padding:16px 0}
+}
+@media(max-width:570px){
+ .howTitle{gap:6px 14px;margin-bottom:12px}.howTitle button{padding:9px 12px;font-size:13px}
+ .how{padding:16px 0}.how h1{font-size:34px;margin:0}.how .soft,.how .primary{padding:12px;font-size:13px}
+ .howRoom{font-size:clamp(10px,2.55vw,13px);gap:5px}.howZone{padding:6px;border-radius:9px;gap:5px}
+ .z0 span{margin:-6px;padding:25px 5px 9px}.howZone strong,.z0 span{font-size:1.16em}
+ .z5 span,.z4 span,.z6 span,.z2 em,.z3 svg{padding:4px}.z3 svg{height:22px;padding:2px}.z2 svg{width:13px}
+ .howText{gap:11px;padding:17px;font-size:14px}.howText aside{padding:10px;font-size:13px}
+ .howScore{font-size:12px;gap:7px;padding:12px}.howScore small{font-size:11px}
+}
+.howZone{overflow-wrap:anywhere}.howRoom,.howDemo{min-width:0}.how nav button{min-width:0}@media(max-width:380px){.how .primary,.how .soft{padding:11px 9px;font-size:12px}.z6{flex-wrap:wrap}}

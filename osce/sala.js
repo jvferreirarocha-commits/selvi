@@ -40,7 +40,7 @@ function screen(cls,back){
 function lobby(){
  screen('lobby')
  const specialties=[...new Set(cases.map(x=>x.specialty))]
- app.innerHTML=`<div class="label">Selvi · Simulações OSCE</div><h1>Casos clínicos</h1><p>Converse com o paciente, investigue a queixa e justifique sua conduta antes que o tempo acabe.</p>
+ app.innerHTML=`<div class="label">Selvi · Simulações OSCE</div><div class="howTitle"><h1>Casos clínicos</h1>${btn('guide-0','<b aria-hidden="true">?</b> Como jogar','soft')}</div><p>Converse com o paciente, investigue a queixa e justifique sua conduta antes que o tempo acabe.</p>
  <section class="surprise"><div><div class="label">Desafio às cegas</div><h2>Caso aleatório</h2><p>A especialidade só aparece na correção.</p></div>
  <svg class="wave" viewBox="0 0 400 90" aria-hidden="true"><path d="M0 55H80q9-18 18 0h27l6 12 9-61 9 77 8-28h24q20-32 40 0h35q8-15 16 0h20l6 10 9-55 9 71 8-26h21q20-30 38 0h30"/></svg>
  ${btn('random',ic('shuffle')+'Sortear caso','primary')}</section>
@@ -247,6 +247,7 @@ document.addEventListener('click',e=>{
  const [a,k]=b.dataset.act.split('-')
  if(s&&!s.done&&!left())return tick()
  switch(a){
+ case 'guide':guide(+k);break
  case 'brief':brief(+k,false);break
  case 'random':brief(Math.floor(Math.random()*cases.length),true);break
  case 'start':start(+k);break
@@ -269,3 +270,36 @@ if(s?.done)report()
 else if(s)room()
 else if(blind)brief(Math.floor(Math.random()*cases.length),true)
 else lobby()
+
+function guide(i){
+ const steps=[
+ ['Paciente','Conheça seu paciente','À esquerda, a foto acompanha o nome, a idade e o sexo. Neste exemplo, você vai atender Carlos Henrique, de 54 anos. No celular, toque em Ficha para consultar esses dados.','Para jogar, escolha Ver estação ou Sortear caso. No sorteio, a especialidade só aparece na correção.'],
+ ['Ficha','Leia a ficha','À direita da foto, confira onde o paciente está, o motivo da consulta e como chegou. A ficha é o ponto de partida. Use a conversa para descobrir o restante.','Ao iniciar esta estação, você tem 10 minutos para atender e enviar sua resposta. No guia, toque nas áreas da imagem para explorá-las sem gastar tempo.'],
+ ['Conversa','Faça uma pergunta por vez','Apresente-se no chat, explique seu papel e acolha a preocupação do paciente. Digite uma pergunta e use a seta para enviar. Leia a resposta antes de continuar.','Experimente perguntar “Quando a dor começou?”. Se o paciente não entender, reformule com palavras simples.'],
+ ['Exame físico','Examine o paciente','Peça autorização pelo chat. Nos quadrados abaixo da conversa, toque em uma avaliação para ver o achado ou ouvir uma ausculta.','Use fones e ouça cada campo disponível. No fim, você vai interpretar o que ouviu.'],
+ ['Exames','Solicite e interprete','Abra Solicitar exames e escolha um exame. Volte à lista para rever os resultados. No eletrocardiograma, toque em Ampliar para observar o traçado.','O momento do pedido também pode valer pontos. Você pode alternar entre conversa, exames e condutas.'],
+ ['Condutas','Decida o que fazer','Em Condutas médicas, escolha uma ação, leia a confirmação e toque em Confirmar ou Voltar. Você pode tomar outras decisões ao longo da consulta.','A confirmação é definitiva. A ordem e o horário ficam registrados. Uma escolha pode render crédito total, parcial, zero ou desconto.'],
+ ['Finalização','Explique seu raciocínio','Toque em Finalizar para abrir o formulário. Registre a hipótese, interprete o ECG e as auscultas, justifique sua conclusão e considere outro diagnóstico. Indique o próximo passo e a conduta inicial.','O tempo continua correndo. Você pode voltar à consulta antes de tocar em Enviar e finalizar. Ao zerar, o jogo corrige o que ficou salvo.'],
+ ['Pontuação','Entenda sua nota','A Selvi soma seis áreas. A correção mostra os itens cumpridos, o que faltou e o horário das decisões. A avaliação automática usa as ações e os termos reconhecidos nas respostas.','Em Prioridades e conduta, são até 11 pontos pelas decisões e 4 pelo plano final. Exemplo: 9 + 4 − 2 de penalidade = 11/15. O desconto só afeta essa área, que nunca fica negativa.']
+ ]
+ const scores=[['Comunicação',7,10,'Apresentação, acolhimento e autorização'],['Anamnese',16,20,'História da queixa e antecedentes'],['Avaliação inicial',12,15,'Sinais vitais, perfusão e auscultas'],['Investigação',11,15,'Escolha e momento dos exames'],['Raciocínio clínico',21,25,'Hipótese, interpretação e justificativa'],['Prioridades e conduta',11,15,'Decisões, sequência e plano final']]
+ const zone=(n,html)=>btn('guide-'+n,html,'howZone z'+n+(n===i?' lit':''))
+ const preview=`<div class="howRoom">
+ ${zone(0,'<img src="osce/carlos.webp" alt="Paciente simulado"><span>Carlos Henrique<small>54 anos · Masculino</small></span>')}
+ ${zone(1,'<strong>Ficha do paciente</strong><small>Pronto atendimento</small>“Uma dor forte no peito.”<small>Chegou com a esposa</small>')}
+ ${zone(5,'<span>Condutas médicas</span>')}
+ ${zone(4,'<strong>Exames</strong><span>＋ Solicitar exames</span>')}
+ ${zone(6,'<b>10:00</b><span>Finalizar →</span>')}
+ ${zone(2,'<strong>Consulta</strong><em>Estou com uma dor forte no peito.</em><em>Quando começou?</em><small>Pergunte ao Carlos… '+ic('send')+'</small>')}
+ ${zone(3,'<strong>Exame físico</strong><span>'+['pulse','heart','lung','hand'].map(k=>ic(k)).join('')+'</span>')}
+ </div>`
+ const result=`<div class="howScore"><div class="line"><b>Exemplo de correção</b><h3>${scores.reduce((a,v)=>a+v[1],0)}/100</h3></div>${scores.map(([name,pts,max,desc])=>`<div><div class="line"><b>${name}</b>${pts}/${max}</div><small>${desc}</small><div class="howBar"><div style="width:${100*pts/max}%"></div></div></div>`).join('')}</div>`
+ const [label,title,body,tip]=steps[i]
+ screen('how','Casos clínicos')
+ app.innerHTML=`<div class="label">Selvi · Simulações OSCE</div><div class="line"><h1>Como jogar</h1>${btn('exit','Sair do guia','soft')}</div>
+ <nav aria-label="Etapas do guia">${steps.map(([name],n)=>`<button data-act="guide-${n}" aria-label="${n+1}. ${name}" ${n===i?'aria-current="step"':''} class="${n<=i?'passed':''}"><span>${name}</span></button>`).join('')}</nav>
+ <div class="howCard"><div class="howDemo">${i===7?result:preview}</div>
+ <div class="howText"><div class="label">Passo ${i+1} de 8 · ${label}</div><h2 tabindex="-1">${title}</h2><p>${body}</p><aside>${tip}</aside>
+ <div class="line">${i?btn('guide-'+(i-1),'← Voltar','soft'):btn('guide-7','Ver pontuação','soft')}${i===7?btn('exit','Voltar aos casos','primary'):btn('guide-'+(i+1),'Próximo →','primary')}</div></div></div>`
+ $('.howText h2').focus({preventScroll:true})
+}
