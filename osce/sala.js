@@ -1,0 +1,246 @@
+'use strict'
+const $=s=>document.querySelector(s), app=$('#app'), panel=$('#panel'), key='selvi:osce:1'
+const paths={
+ heart:'M12 21C-8 9 6-2 12 6c6-8 20 3 0 15M3 12h5l2-4 3 8 2-4h6',
+ lung:'M12 2v7l-5 5m5-5 5 5M9 7C5 7 2 15 2 19c0 3 8 1 8-2v-6m5-4c4 0 7 8 7 12 0 3-8 1-8-2v-6',
+ pulse:'M1 12h6l3-9 4 18 3-9h6',
+ eye:'M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0',
+ hand:'M6 13V6a1.5 1.5 0 0 1 3 0v6-9a1.5 1.5 0 0 1 3 0v9-8a1.5 1.5 0 0 1 3 0v8-5a1.5 1.5 0 0 1 3 0v9c0 7-9 8-12 3L2 13q0-3 4 0',
+ plus:'M9 3h6v6h6v6h-6v6H9v-6H3V9h6Z',point:'M12 15a3 3 0 1 1 0-6 3 3 0 1 1 0 6M12 21a9 9 0 1 1 0-18 9 9 0 1 1 0 18',
+ person:'M12 11a4 4 0 1 1 0-8 4 4 0 1 1 0 8M4 21a8 7 0 0 1 16 0',
+ clock:'M12 22a10 10 0 1 1 0-20 10 10 0 1 1 0 20M12 6v6l4 2',
+ shuffle:'M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3q2 0 4-3m4-6q2-3 4-3h3m-3-3 3 3-3 3',
+ send:'M4 12h15m-6-6 6 6-6 6',sheet:'M6 3h12q2 0 2 2v15H4V5q0-2 2-2M8 8h8M8 12h8m-8 4h4',
+ lab:'M9 3h6m-5 0v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',
+ alert:'M12 3 2 20h20L12 3Zm0 6v5m0 3v.1',check:'m5 12 4 4L19 6',close:'m6 6 12 12M6 18 18 6'
+}
+const ic=k=>'<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+paths[k]+'"/></svg>'
+const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const stamp=n=>[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')
+const btn=(action,label,cls='')=>'<button type="button" class="'+cls+'" data-act="'+action+'">'+label+'</button>'
+const clock='<span class="clock">'+ic('clock')+'<time></time></span>'
+let s,interval,pending,blind=location.hash==='#sorteio'
+try{s=JSON.parse(sessionStorage.getItem(key))}catch{}
+function save(){try{sessionStorage.setItem(key,JSON.stringify(s))}catch{}}
+const left=()=>Math.max(0,Math.ceil((s.end-Date.now())/1000))
+const elapsed=()=>s.duration-left()
+const has=id=>s.time[id]!=null
+function mark(id){if(!has(id)){s.time[id]=elapsed();save()}}
+function tick(){
+ if(!s||s.done)return
+ const l=left()
+ document.querySelectorAll('time').forEach(e=>{e.textContent=stamp(l);e.parentElement.classList.toggle('low',l<=60)})
+ if(!l)finish(true)
+}
+function screen(cls,back){
+ app.className=cls;document.body.className=cls==='room'?'playing':''
+ $('.back').textContent=back||'Menu inicial';$('.back').href=back?'casos.html':'./'
+ window.scrollTo(0,0)
+}
+function lobby(){
+ screen('lobby')
+ const specialties=[...new Set(cases.map(x=>x.specialty))]
+ app.innerHTML=`<div class="label">Selvi · Simulações OSCE</div><h1>Casos clínicos</h1><p>Converse com o paciente, investigue a queixa e justifique sua conduta antes que o tempo acabe.</p>
+ <section class="surprise"><div><div class="label">Desafio às cegas</div><h2>Caso aleatório</h2><p>A especialidade só aparece na correção.</p></div>
+ <svg class="wave" viewBox="0 0 400 90" aria-hidden="true"><path d="M0 55H80q9-18 18 0h27l6 12 9-61 9 77 8-28h24q20-32 40 0h35q8-15 16 0h20l6 10 9-55 9 71 8-26h21q20-30 38 0h30"/></svg>
+ ${btn('random',ic('shuffle')+'Sortear caso','primary')}</section>
+ <div class="line"><h2>Por especialidade</h2><select id="filter" aria-label="Dificuldade"><option value="">Todas as dificuldades</option><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></div>
+ <div id="catalog"></div><p class="note">Piloto com um caso fictício. O sorteio usa o mesmo caso por enquanto. Para uma tentativa às cegas, <a href="#sorteio" id="blind">abra o acesso direto</a>.</p>
+ ${sources()}`
+ const update=()=>{$('#catalog').innerHTML=specialties.map(group=>{
+ const items=cases.map((c,i)=>({...c,i})).filter(c=>c.specialty===group&&(!$('#filter').value||$('#filter').value===c.difficulty))
+ return items.length?`<article class="sheet catalog"><img src="heart.webp" alt=""><div><div class="label">${group}</div>${items.map(c=>`<div class="line"><div><h3>Estação 0${c.i+1} · Dor no peito</h3><p>${c.difficulty} &nbsp; · &nbsp; ${c.minutes} minutos &nbsp; · &nbsp; Pronto atendimento</p></div>${btn('brief-'+c.i,'Ver estação'+ic('send'),'primary')}</div>`).join('')}</div></article>`:''
+ }).join('')||'<p class="empty">Ainda não há casos neste nível. Escolha Intermediário para testar o piloto.</p>'}
+ $('#filter').onchange=update;update()
+ $('#blind').onclick=e=>{e.preventDefault();history.replaceState(null,'','#sorteio');brief(0,true)}
+}
+function sources(){return `<details class="sources"><summary>Sobre a simulação e os materiais</summary>
+<p>Uso educacional. Estação fictícia em teste, sem validação docente. Respostas por roteiro e correção por regras locais. A nota não certifica competência clínica. Use apenas dados fictícios. O retrato foi gerado por IA.</p>
+<p>Os sinais são de registros independentes e não pertencem ao personagem. Laboratório e sinais vitais simulados. O tempo dos exames foi abreviado.</p>
+<p>ECG · Wagner et al., <a href="https://physionet.org/content/ptb-xl/1.0.3/">PTB-XL 1.0.3</a>, registro 08075, PhysioNet. Trechos traçados pela Selvi. Pulmões · M. Fraiwan (2020), <a href="https://data.mendeley.com/datasets/jwyy9np4gv/1">Mendeley Data</a>, B_P50 e B_P73. Ambos sob <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+<p>Coração · Kazemnejad, Gordany e Sameni (2021), <a href="https://physionet.org/content/ephnogram/1.0.0/">EPHNOGRAM 1.0.0</a>, ECGPCG0001, PhysioNet, <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>. Áudios recortados, filtrados, normalizados e convertidos.</p></details>`}
+function brief(index,random){
+ blind=random
+ const c=cases[index]
+ screen('brief','Casos clínicos')
+ app.innerHTML=`<div class="sheet briefing"><div class="label">${random?'Sorteio · Especialidade oculta':c.specialty+' · '+c.difficulty}</div><h1>Antes de entrar</h1><p>Você está no pronto atendimento de um hospital com equipe de intervenção disponível. Atenda um adulto que acaba de chegar.</p><ol><li>Converse com o paciente e escolha os exames relevantes.</li><li>Use o botão <b>Acionar equipe</b> para solicitar suporte durante o atendimento.</li><li>Em <b>Finalizar</b>, registre seu raciocínio e envie a resposta.</li></ol><div class="notice">${ic('clock')}<div><b>${c.minutes} minutos, incluindo a conclusão</b><br>Ao zerar, o sistema envia o que estiver preenchido. Use fones para ouvir as auscultas.</div></div>
+ ${btn('start-'+index,'Iniciar atendimento'+ic('send'),'primary')}<p class="note">Paciente fictício · Chat roteirizado em português · Correção automática por critérios. Não insira dados pessoais.</p></div>`
+}
+function start(i){
+ const duration=cases[i].minutes*60
+ s={i,blind,duration,end:Date.now()+duration*1000,messages:[],time:{},form:{},done:false}
+ save();room()
+}
+function room(){
+ screen('room','Casos clínicos')
+ app.innerHTML=`<section class="portrait"><img src="osce/carlos.webp" alt="Carlos sentado, com a mão no peito"><div><div class="label">Paciente simulado</div><h2>Carlos Henrique</h2><p>54 anos · Masculino</p></div></section>
+ <div class="middle">
+ <section class="sheet record"><h2>${ic('sheet')}Ficha do paciente</h2><dl><dt>Atendimento</dt><dd>Pronto atendimento</dd><dt>Queixa principal</dt><dd>“Uma dor forte no peito.”</dd><dt>Chegada</dt><dd>Acompanhado da esposa</dd></dl>${btn('team',ic('alert')+'Acionar equipe','soft full')}</section>
+ <section class="sheet requests"><h2>${ic('lab')}Exames</h2><div id="requested"></div>${btn('labs','＋ Solicitar exames','primary full')}</section></div>
+ <section class="sheet consult"><div class="line consultHead"><h2>Consulta</h2>${clock}${btn('final','Finalizar'+ic('send'),'primary')}</div>
+ <div id="chat" role="log" aria-label="Conversa com Carlos"></div>
+ <form id="write"><input aria-label="Pergunta ao paciente" autocomplete="off" maxlength="350" placeholder="Pergunte ao Carlos…" required><button aria-label="Enviar pergunta">${ic('send')}</button></form>
+ <div class="exam"><div class="line"><div class="label">Exame físico</div><small id="nexam"></small></div><div id="tiles"></div></div></section>
+ <div class="mobile">${btn('file',ic('sheet')+'Ficha')}${btn('labs',ic('lab')+'Exames')}${btn('team',ic('alert')+'Equipe')}</div>`
+ refresh();chat()
+ $('#write').onsubmit=e=>{
+  e.preventDefault();if(!left())return tick()
+  const input=$('#write input'),q=input.value.trim()
+  if(!q)return
+  clearTimeout(pending)
+  s.messages.push({q,at:elapsed(),...respond(q,s.messages.at(-1))});save();input.value='';input.focus()
+  pending=setTimeout(()=>{pending=null;if(!s.done)chat()},520)
+  chat()
+ }
+ clearInterval(interval);interval=setInterval(tick,300);tick()
+}
+function refresh(){
+ const req=Object.keys(tests).filter(has)
+ $('#requested').innerHTML=req.map(id=>btn('test-'+id,ic('check')+tests[id][0]+' ↗','row')).join('')||'<p>Nenhum exame solicitado.</p>'
+ $('#tiles').innerHTML=Object.entries(physical).map(([id,[label,icon]])=>btn('phys-'+id,ic(icon)+label,has(id)?'tile seen':'tile')).join('')
+ $('#nexam').textContent=Object.keys(physical).filter(has).length+' de 8'
+}
+function chat(){
+ const bubble=(q,self,at)=>'<div class="bubble '+(self?'out':'in')+'"><small>'+(self?'Você':'Carlos')+' · '+stamp(at)+'</small><div>'+esc(q)+'</div></div>'
+ const log=$('#chat')
+ log.innerHTML=bubble('Oi… estou com uma dor muito forte no peito. Estou ficando preocupado.',false,0)+s.messages.map(({q,at,reply},i)=>bubble(q,true,at)+bubble(pending&&i===s.messages.length-1?'…':reply,false,at)).join('')
+ log.scrollTop=log.scrollHeight
+}
+function pop(title,html,wide=false){
+ panel.querySelectorAll('audio').forEach(a=>a.pause())
+ panel.className=wide?'wide':''
+ panel.setAttribute('aria-label',title)
+ panel.innerHTML=`<div class="line cap"><h2>${title}</h2>${clock}<button aria-label="Fechar" data-act="close">${ic('close')}</button></div><div class="content">${html}</div>`
+ if(!panel.open)panel.showModal()
+ panel.scrollTop=0;tick()
+}
+panel.onclose=()=>{panel.querySelectorAll('audio').forEach(a=>a.pause());panel.innerHTML=''}
+const rows=str=>'<dl class="rows">'+str.split(';').map(v=>{const [a,b]=v.split('|');return '<div><dt>'+a+'</dt><dd>'+b+'</dd></div>'}).join('')+'</dl>'
+function examine(id){
+ const [label,icon,txt,clips]=physical[id]
+ mark(id);refresh()
+ pop((clips?'Ausculta ':'')+label.toLowerCase().replace(/^./,l=>clips?l:l.toUpperCase()),(id==='vital'?rows(txt):'<p>'+txt+'</p>')+(clips?clips.map((f,i)=>`<div class="clip">${ic('pulse')} ${clips.length===1?'Precórdio':i?'Base esquerda':'Base direita'}<audio controls preload="metadata" src="osce/${f}.mp3" data-clip="${f}"></audio></div>`).join('')+'<small>Amostras clínicas reais de fontes independentes. O ritmo pode variar em relação à ficha simulada.</small>':'')+btn('close','Voltar à consulta','soft full'))
+ panel.querySelectorAll('audio').forEach(a=>a.onplaying=()=>{mark('listen'+a.dataset.clip);panel.querySelectorAll('audio').forEach(b=>{if(a!==b)b.pause()})})
+}
+function labs(){
+ pop('Solicitar exames','<p>Selecione um exame para solicitar ou abrir o resultado. Os tempos de processamento são simulados.</p>'+Object.entries(tests).map(([k,[name,desc]])=>btn('test-'+k,'<span>'+name+'<small>'+desc+'</small></span>'+(has(k)?'Abrir ↗':'＋'),'row')).join(''))
+}
+function test(id){
+ mark(id);refresh()
+ const [name,desc,values]=tests[id]
+ pop(name,'<div class="label">'+desc+'</div>'+(id==='ecg'?`<div class="trace" tabindex="0"><canvas width="2700" height="1440" role="img" aria-label="ECG de doze derivações e tira de ritmo DII"></canvas></div><div class="line"><small>25 mm/s · 10 mm/mV · 500 Hz</small>${btn('zoom','Ampliar','soft')}</div><p id="fail"></p>`:rows(values))+'<p class="note">Solicitado em '+stamp(s.time[id])+' de atendimento · '+(id==='ecg'?'Registro clínico didático':'Resultado fictício')+'</p><div class="line">'+btn('labs','Outros exames','soft')+btn('close','Voltar à consulta','primary')+'</div>',id==='ecg')
+ if(id==='ecg')ecg($('canvas'))
+}
+async function ecg(canvas){
+ try{
+ const res=await fetch('osce/sinal.dat')
+ if(!res.ok)throw Error()
+ const data=new DataView(await res.arrayBuffer())
+ const c=canvas.getContext('2d')
+ c.fillStyle='#fffafa';c.fillRect(0,0,2700,1440)
+ for(let i=0;i<=270;i++){
+  c.fillStyle=i%5?'#f5d7da':'#e9a7ae';const w=i%5?1:2
+  c.fillRect(i*10,0,w,1440);c.fillRect(0,i*10,2700,w)
+ }
+ c.strokeStyle='#251d27';c.fillStyle='#251d27';c.font='bold 29px Arial';c.lineWidth=2.7;c.lineJoin='round'
+ for(let r=0;r<4;r++){const y=230+345*r;c.beginPath();c.moveTo(10,y);c.lineTo(20,y);c.lineTo(20,y-100);c.lineTo(70,y-100);c.lineTo(70,y);c.lineTo(90,y);c.stroke()}
+ const names=['I','II','III','aVR','aVL','aVF','V1','V2','V3','V4','V5','V6','II']
+ for(let i=0;i<13;i++){
+  const x=i===12?100:100+Math.floor(i/3)*625,y=230+(i===12?3:i%3)*345
+  c.fillText(names[i],x+6,y-175)
+  c.beginPath()
+  for(let j=0;j<(i===12?5000:1250);j++){
+   let v=data.getInt16((i*1250+j)*2,true)
+   c.lineTo(x+j*.5,y-v/10)
+  }
+  c.stroke()
+ }
+ }catch{if(canvas.isConnected){$('#fail').innerHTML='Falha ao carregar o ECG. '+btn('test-ecg','Tentar novamente','soft')}}
+}
+function team(){
+ pop('Acionar equipe','<p>Registre as ações que deseja realizar agora.</p>'+Object.entries(actions).map(([k,[a,b]])=>has(k)?'<div class="ack">'+ic('check')+'<span>'+b+' <small>'+stamp(s.time[k])+'</small></span></div>':btn('act-'+k,a+' ↗','row')).join('')+btn('close','Voltar à consulta','soft full'))
+}
+const answers={
+ trace:{none:'Não avaliei o traçado',normal:'Sem alterações isquêmicas',ant:'Supra de ST em V1 a V4',inf:'Supra de ST em DII, DIII e aVF',other:'Infra difuso de ST sem supra'},
+ sounds:{none:'Não interpretei as auscultas',wheeze:'Ritmo regular e sibilos difusos',regular:'Ritmo regular e sem ruídos pulmonares adicionais evidentes',irregular:'Ritmo irregular e estertores nas bases',murmur:'Sopro intenso e estertores bilaterais'},
+ priority:{esperar:'Aguardar o próximo marcador para decidir',urgente:'Ativar estratégia imediata de reperfusão',alta:'Alta com acompanhamento ambulatorial',investigar:'Priorizar investigação de causa não coronariana'}
+}
+function finalForm(){
+ const area=(id,label,ex)=>`<label>${label}<textarea rows="2" maxlength="900" name="${id}" required placeholder="${ex}">${esc(s.form[id])}</textarea></label>`
+ const select=(id,label,options)=>`<label>${label}<select name="${id}" required><option value="">Escolha uma opção</option>${Object.entries(options).map(([k,v])=>'<option value="'+k+'" '+(s.form[id]===k?'selected':'')+'>'+v+'</option>').join('')}</select></label>`
+ pop('Raciocínio clínico',`<p>O relógio continua. Volte à consulta se precisar rever um exame. Seu rascunho fica salvo nesta aba.</p>
+ <form id="decision">
+ ${area('dx','Hipótese principal','Diagnóstico provável e localização, se aplicável')}
+ ${select('trace','Interpretação do ECG',answers.trace)}
+ ${select('sounds','Auscultas cardíaca e pulmonar',answers.sounds)}
+ ${area('reason','Justificativa','Relacione os sintomas aos achados dos exames.')}
+ ${area('diff','Diagnóstico diferencial','Que outra hipótese grave considerou e por quê?')}
+ ${select('priority','Próximo passo',answers.priority)}
+ ${area('plan','Conduta inicial','O que faria agora e com qual objetivo?')}
+ <div class="line">${btn('close','Voltar','soft')}<button class="primary">Enviar e finalizar ${ic('send')}</button></div></form>`)
+ const form=$('#decision')
+ for(const field of form.querySelectorAll('select')){field.onchange=()=>form.oninput()}
+ form.oninput=()=>{s.form=Object.fromEntries(new FormData(form));save()}
+ form.onsubmit=e=>{e.preventDefault();form.oninput();finish(!left())}
+}
+function finish(expired){
+ if(s.done)return
+ clearInterval(interval);clearTimeout(pending);pending=null
+ s.used=elapsed();s.expired=expired;s.done=true;save();panel.close();report()
+}
+function report(){
+ screen('report','Casos clínicos')
+ const {score,grouped,alerts}=grade(s)
+ const best=grouped.filter(g=>g.points<g.max).sort((a,b)=>a.points/a.max-b.points/b.max)[0]
+ app.innerHTML=`<div class="label">Cardiologia · Estação 01 · ${s.expired?'Tempo esgotado':'Atendimento concluído'} · ${stamp(s.used)}</div>
+ <div class="scoreHead"><div><h1>Seu desempenho</h1><p>${best?'Na próxima tentativa, dê atenção a '+best.name.toLowerCase()+'.':'Você cumpriu todos os critérios deste roteiro.'}</p></div><div class="score" style="--score:${score}%"><div>${score}<small>/100</small></div></div></div>
+ ${alerts.length?'<div class="notice">'+ic('alert')+'<div><b>Pontos críticos</b><p>'+alerts.join(' ')+'</p></div></div>':''}
+ <div class="two"><section class="sheet"><h2>Critérios da nota</h2><p class="note">Abra cada área para conferir os pontos e as evidências.</p>
+ ${grouped.map(g=>`<details><summary>${g.name}<b>${g.points} / ${g.max}</b></summary>${g.rows.map(r=>`<div class="criterion ${r.ok?'ok':''}">${ic(r.ok?'check':'close')}<div>${r.text}${r.evidence?'<small>“'+esc(r.evidence)+'”</small>':''}</div><b>${r.ok?r.max:0}/${r.max}</b></div>`).join('')}</details>`).join('')}
+ <p class="note">Nota formativa da Selvi. A correção usa ações, escolhas e expressões reconhecidas. Pode não reconhecer sinônimos nem contradições e não avalia a técnica manual. O limite de 2 min é do jogo.</p></section>
+ <section class="sheet review"><div class="label">Discussão do caso</div><h2>Infarto com supra de ST inferior</h2>
+ <p>O aperto retroesternal começou ao esforço e persistiu em repouso por 40 minutos. Irradiação para o braço esquerdo, sudorese e náusea reforçam a suspeita de isquemia.</p>
+ <p><b>ECG.</b> O supra de ST em DII, DIII e aVF localiza a alteração na parede inferior. Há alterações recíprocas em DI e aVL. Uma primeira troponina abaixo do limite não afasta infarto precoce.</p>
+ <p><b>Prioridade.</b> Acionar a equipe, monitorizar e obter ECG prontamente. Com esse traçado e o quadro clínico, ativar hemodinâmica para angioplastia primária sem esperar nova troponina. Considerar derivações direitas para avaliar o ventrículo direito.</p>
+ <p><b>Diferencial.</b> Dissecção aórtica merece atenção pela gravidade. Ausência de dor em rasgo ou assimetria de pulsos não a exclui. As gravações ilustram bulhas regulares e respiração sem ruídos adventícios evidentes.</p>
+ <a href="trilhas.html?r=3&n=20">Revisar o caminho do sangue ↗</a>
+ <p class="note"><a href="https://academic.oup.com/ehjacc/article/13/1/55/7280662">Diretriz ESC sobre síndromes coronarianas agudas</a> · <a href="https://linhasdecuidado.saude.gov.br/portal/infarto-agudo-do-miocardio/unidade-de-pronto-atendimento/acolhimento-triagem/">Ministério da Saúde</a></p></section></div>
+ <details class="sources"><summary>Minha resposta e conversa</summary>${['dx','trace','sounds','reason','diff','priority','plan'].map(k=>'<p>'+esc(answers[k]?.[s.form[k]]||s.form[k]||'—')+'</p>').join('')}${s.messages.map(m=>'<p><b>'+esc(m.q)+'</b><br>'+esc(m.reply)+'</p>').join('')}</details>
+ <div class="line end">${btn('exit','Casos clínicos','soft')}${btn('again','Refazer estação'+ic('send'),'primary')}</div>${sources()}`
+}
+function exit(){
+ panel.close();clearInterval(interval);clearTimeout(pending);pending=null;s=null;save();history.replaceState(null,'',location.pathname);lobby()
+}
+$('.back').onclick=e=>{
+ if(!s&&app.className==='lobby')return
+ e.preventDefault()
+ if(s&&!s.done)pop('Sair da estação?','<p>Você perderá esta tentativa e o relógio continua até confirmar.</p><div class="line">'+btn('close','Continuar','soft')+btn('exit','Sair','primary')+'</div>')
+ else exit()
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-act]')
+ if(!b)return
+ const [a,k]=b.dataset.act.split('-')
+ if(s&&!s.done&&!left())return tick()
+ switch(a){
+ case 'brief':brief(+k,false);break
+ case 'random':brief(Math.floor(Math.random()*cases.length),true);break
+ case 'start':start(+k);break
+ case 'close':panel.close();break
+ case 'phys':examine(k);break
+ case 'team':team();break
+ case 'act':mark(k);team();break
+ case 'labs':labs();break
+ case 'test':test(k);break
+ case 'file':pop('Ficha do paciente','<div class="person"><img src="osce/carlos.webp" alt="Carlos Henrique"><h3>Carlos Henrique<br>54 anos · Masculino</h3></div>'+$('.record dl').outerHTML+btn('close','Voltar','soft full'));break
+ case 'zoom':b.textContent=$('.trace').classList.toggle('zoom')?'Ajustar':'Ampliar';break
+ case 'final':finalForm();break
+ case 'exit':exit();break
+ case 'again':{const {i,blind}=s;exit();brief(i,blind);break}
+ }
+})
+window.addEventListener('pageshow',tick)
+if(s?.done)report()
+else if(s)room()
+else if(blind)brief(Math.floor(Math.random()*cases.length),true)
+else lobby()
