@@ -21,6 +21,7 @@ const btn=(action,label,cls='')=>'<button type="button" class="'+cls+'" data-act
 const clock='<span class="clock">'+ic('clock')+'<time></time></span>'
 let s,interval,pending,blind=location.hash==='#sorteio'
 try{s=JSON.parse(sessionStorage.getItem(key))}catch{}
+if(s)setupCase(s.i)
 function save(){try{sessionStorage.setItem(key,JSON.stringify(s))}catch{}}
 const left=()=>Math.max(0,Math.ceil((s.end-Date.now())/1000))
 const elapsed=()=>s.duration-left()
@@ -44,43 +45,45 @@ function lobby(){
  <section class="surprise"><div><div class="label">Desafio às cegas</div><h2>Caso aleatório</h2><p>A especialidade só aparece na correção.</p></div>
  <svg class="wave" viewBox="0 0 400 90" aria-hidden="true"><path d="M0 55H80q9-18 18 0h27l6 12 9-61 9 77 8-28h24q20-32 40 0h35q8-15 16 0h20l6 10 9-55 9 71 8-26h21q20-30 38 0h30"/></svg>
  ${btn('random',ic('shuffle')+'Sortear caso','primary')}</section>
- <div class="line"><h2>Por especialidade</h2><select id="filter" aria-label="Dificuldade"><option value="">Todas as dificuldades</option><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></div>
- <div id="catalog"></div><p class="note">Piloto com um caso fictício. O sorteio usa o mesmo caso por enquanto. Para uma tentativa às cegas, <a href="#sorteio" id="blind">abra o acesso direto</a>.</p>
+ <div class="line"><h2>Por especialidade</h2><select id="specialty" aria-label="Especialidade"><option value="">Todas as especialidades</option>${specialties.map(g=>`<option>${g}</option>`).join("")}</select><select id="filter" aria-label="Dificuldade"><option value="">Todas as dificuldades</option><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></div>
+ <div id="catalog"></div><p class="note">51 estações fictícias · O sorteio inclui todas as especialidades. Para uma tentativa às cegas, <a href="#sorteio" id="blind">abra o acesso direto</a>.</p>
  ${sources()}`
  const update=()=>{$('#catalog').innerHTML=specialties.map(group=>{
- const items=cases.map((c,i)=>({...c,i})).filter(c=>c.specialty===group&&(!$('#filter').value||$('#filter').value===c.difficulty))
- return items.length?`<article class="sheet catalog"><img src="heart.webp" alt=""><div><div class="label">${group}</div>${items.map(c=>`<div class="line"><div><h3>Estação 0${c.i+1} · Dor no peito</h3><p>${c.difficulty} &nbsp; · &nbsp; ${c.minutes} minutos &nbsp; · &nbsp; Pronto atendimento</p></div>${btn('brief-'+c.i,'Ver estação'+ic('send'),'primary')}</div>`).join('')}</div></article>`:''
- }).join('')||'<p class="empty">Ainda não há casos neste nível. Escolha Intermediário para testar o piloto.</p>'}
- $('#filter').onchange=update;update()
- $('#blind').onclick=e=>{e.preventDefault();history.replaceState(null,'','#sorteio');brief(0,true)}
+ const items=cases.map((c,i)=>({...c,i})).filter(c=>c.specialty===group&&(!$("#specialty").value||group===$("#specialty").value)&&(!$('#filter').value||$('#filter').value===c.difficulty))
+ return items.length?`<details class="sheet shelf" ${$("#specialty").value?"open":""}><summary><span>${group}</span><small>${items.length} ${items.length===1?"estação":"estações"}　＋</small></summary>${items.map(c=>`<div class="line listing"><img src="${c.photo}" alt="" loading="lazy"><div><h3>Estação ${digits(c.i+1)} · ${c.title}</h3><p>${c.difficulty} &nbsp; · &nbsp; ${c.minutes} minutos &nbsp; · &nbsp; ${c.place}</p></div>${btn('brief-'+c.i,'Ver estação'+ic('send'),'primary')}</div>`).join('')}</details>`:''
+ }).join('')||'<p class="empty">Ainda não há casos neste nível. Experimente outra especialidade.</p>'}
+ $('#specialty').onchange=$('#filter').onchange=update;update()
+ $('#blind').onclick=e=>{e.preventDefault();history.replaceState(null,'','#sorteio');brief(Math.floor(Math.random()*cases.length),true)}
 }
 function sources(){return `<details class="sources"><summary>Sobre a simulação e os materiais</summary>
-<p>Uso educacional. Estação fictícia em teste, sem validação docente. Respostas por roteiro e correção por regras locais. A nota não certifica competência clínica. Use apenas dados fictícios. O retrato foi gerado por IA.</p>
+<p>Uso educacional. Estações fictícias em teste, sem validação docente. Respostas por roteiro e correção por regras locais. A nota não certifica competência clínica. Use apenas dados fictícios. Retratos gerados por IA. Os resultados e as opções são recortes didáticos. A ordem do guia não é uma sequência clínica obrigatória.</p>
 <p>Os sinais são de registros independentes e não pertencem ao personagem. Laboratório e sinais vitais simulados. O tempo dos exames foi abreviado.</p>
-<p>ECG · Wagner et al., <a href="https://physionet.org/content/ptb-xl/1.0.3/">PTB-XL 1.0.3</a>, registro 08075, PhysioNet. Trechos traçados pela Selvi. Pulmões · M. Fraiwan (2020), <a href="https://data.mendeley.com/datasets/jwyy9np4gv/1">Mendeley Data</a>, B_P50 e B_P73. Ambos sob <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
-<p>Coração · Kazemnejad, Gordany e Sameni (2021), <a href="https://physionet.org/content/ephnogram/1.0.0/">EPHNOGRAM 1.0.0</a>, ECGPCG0001, PhysioNet, <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>. Áudios recortados, filtrados, normalizados e convertidos.</p></details>`}
+<p>ECG · Wagner et al., <a href="https://physionet.org/content/ptb-xl/1.0.3/">PTB-XL 1.0.3</a>, registro 08075, PhysioNet. Trechos traçados pela Selvi. Pulmões · M. Fraiwan (2020), <a href="https://data.mendeley.com/datasets/jwyy9np4gv/1">Mendeley Data</a>, amostras B_P12, 30, 31, 32, 37, 49, 50, 51, 59, 60, 68, 73, 75, 86, 87, 89, 92, 94, 96, 98, 108 e 110. Ambos sob <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
+<p>Coração · Kazemnejad, Gordany e Sameni (2021), <a href="https://physionet.org/content/ephnogram/1.0.0/">EPHNOGRAM 1.0.0</a>, ECGPCG0001, ECGPCG0010 e ECGPCG0011, PhysioNet, <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>. Áudios recortados, filtrados, normalizados e convertidos.</p></details>`}
 function brief(index,random){
  blind=random
  const c=cases[index]
  screen('brief','Casos clínicos')
- app.innerHTML=`<div class="sheet briefing"><div class="label">${random?'Sorteio · Especialidade oculta':c.specialty+' · '+c.difficulty}</div><h1>Antes de entrar</h1><p>Você está no pronto atendimento de um hospital com equipe de intervenção disponível. Atenda um adulto que acaba de chegar.</p><ol><li>Converse com o paciente e escolha os exames relevantes.</li><li>Em <b>Condutas médicas</b>, confirme as decisões na ordem em que você as tomaria. Escolhas inadequadas podem descontar pontos.</li><li>Em <b>Finalizar</b>, registre seu raciocínio e envie a resposta.</li></ol><div class="notice">${ic('clock')}<div><b>${c.minutes} minutos, incluindo a conclusão</b><br>Ao zerar, o sistema envia o que estiver preenchido. Use fones para ouvir as auscultas.</div></div>
+ app.innerHTML=`<div class="sheet briefing"><div class="label">${random?'Sorteio · Especialidade oculta':c.specialty+' · '+c.difficulty}</div><h1>Antes de entrar</h1><p>${index?c.place+' · Atenda um adulto e defina a prioridade do atendimento.':'Você está no pronto atendimento de um hospital com equipe de intervenção disponível. Atenda um adulto que acaba de chegar.'}</p><ol><li>Converse com o paciente e escolha os exames relevantes.</li><li>Em <b>Condutas médicas</b>, confirme as decisões na ordem em que você as tomaria. Escolhas inadequadas podem descontar pontos.</li><li>Em <b>Finalizar</b>, registre seu raciocínio e envie a resposta.</li></ol><div class="notice">${ic('clock')}<div><b>${c.minutes} minutos, incluindo a conclusão</b><br>Ao zerar, o sistema envia o que estiver preenchido. Use fones para ouvir as auscultas.</div></div>
  ${btn('start-'+index,'Iniciar atendimento'+ic('send'),'primary')}<p class="note">Paciente fictício · Chat roteirizado em português · Correção automática por critérios. Não insira dados pessoais.</p></div>`
 }
 function start(i){
  const duration=cases[i].minutes*60
+ setupCase(i)
  s={i,blind,order:shuffledActions(),duration,end:Date.now()+duration*1000,messages:[],time:{},form:{},done:false}
  save();room()
 }
 function room(){
+ const c=patient()
  if(!s.order){s.order=shuffledActions();save()}
  screen('room','Casos clínicos')
- app.innerHTML=`<section class="portrait"><img src="osce/carlos.webp" alt="Carlos sentado, com a mão no peito"><div><div class="label">Paciente simulado</div><h2>Carlos Henrique</h2><p>54 anos · Masculino</p></div></section>
+ app.innerHTML=`<section class="portrait"><img src="${c.photo}" alt="${c.name}"><div><div class="label">Paciente simulado</div><h2>${c.name}</h2><p>${c.age} anos · ${c.sex}</p></div></section>
  <div class="middle">
- <section class="sheet record"><h2>${ic('sheet')}Ficha do paciente</h2><dl><dt>Atendimento</dt><dd>Pronto atendimento</dd><dt>Queixa principal</dt><dd>“Uma dor forte no peito.”</dd><dt>Chegada</dt><dd>Acompanhado da esposa</dd></dl>${btn('team',ic('sheet')+'Condutas médicas','soft full')}</section>
+ <section class="sheet record"><h2>${ic('sheet')}Ficha do paciente</h2><dl><dt>Atendimento</dt><dd>${c.place}</dd><dt>Queixa principal</dt><dd>${s.i?c.title:'“Uma dor forte no peito.”'}</dd><dt>Chegada</dt><dd>${s.i?'Triagem inicial':'Acompanhado da esposa'}</dd></dl>${btn('team',ic('sheet')+'Condutas médicas','soft full')}</section>
  <section class="sheet requests"><h2>${ic('lab')}Exames</h2><div id="requested"></div>${btn('labs','＋ Solicitar exames','primary full')}</section></div>
  <section class="sheet consult"><div class="line consultHead"><h2>Consulta</h2>${clock}${btn('final','Finalizar'+ic('send'),'primary')}</div>
- <div id="chat" role="log" aria-label="Conversa com Carlos"></div>
- <form id="write"><input aria-label="Pergunta ao paciente" autocomplete="off" maxlength="350" placeholder="Pergunte ao Carlos…" required><button aria-label="Enviar pergunta">${ic('send')}</button></form>
+ <div id="chat" role="log" aria-label="Conversa com ${c.name}"></div>
+ <form id="write"><input aria-label="Pergunta ao paciente" autocomplete="off" maxlength="350" placeholder="Pergunte ao paciente…" required><button aria-label="Enviar pergunta">${ic('send')}</button></form>
  <div class="exam"><div class="line"><div class="label">Exame físico</div><small id="nexam"></small></div><div id="tiles"></div></div></section>
  <div class="mobile">${btn('file',ic('sheet')+'Ficha')}${btn('labs',ic('lab')+'Exames')}${btn('team',ic('sheet')+'Condutas')}</div>`
  refresh();chat()
@@ -89,7 +92,7 @@ function room(){
   const input=$('#write input'),q=input.value.trim()
   if(!q)return
   clearTimeout(pending)
-  s.messages.push({q,at:elapsed(),...respond(q,s.messages.at(-1))});save();input.value='';input.focus()
+  s.messages.push({q,at:elapsed(),...(s.i?askCase(c,q):respond(q,s.messages.at(-1)))});save();input.value='';input.focus()
   pending=setTimeout(()=>{pending=null;if(!s.done)chat()},520)
   chat()
  }
@@ -102,9 +105,9 @@ function refresh(){
  $('#nexam').textContent=Object.keys(physical).filter(has).length+' de 8'
 }
 function chat(){
- const bubble=(q,self,at)=>'<div class="bubble '+(self?'out':'in')+'"><small>'+(self?'Você':'Carlos')+' · '+stamp(at)+'</small><div>'+esc(q)+'</div></div>'
+ const bubble=(q,self,at)=>'<div class="bubble '+(self?'out':'in')+'"><small>'+(self?'Você':patient().name.split(' ')[0])+' · '+stamp(at)+'</small><div>'+esc(q)+'</div></div>'
  const log=$('#chat')
- log.innerHTML=bubble('Oi… estou com uma dor muito forte no peito. Estou ficando preocupado.',false,0)+s.messages.map(({q,at,reply},i)=>bubble(q,true,at)+bubble(pending&&i===s.messages.length-1?'…':reply,false,at)).join('')
+ log.innerHTML=bubble(patient().opening,false,0)+s.messages.map(({q,at,reply},i)=>bubble(q,true,at)+bubble(pending&&i===s.messages.length-1?'…':reply,false,at)).join('')
  log.scrollTop=log.scrollHeight
 }
 function pop(title,html,wide=false){
@@ -120,7 +123,7 @@ const rows=str=>'<dl class="rows">'+str.split(';').map(v=>{const [a,b]=v.split('
 function examine(id){
  const [label,icon,txt,clips]=physical[id]
  mark(id);refresh()
- pop((clips?'Ausculta ':'')+label.toLowerCase().replace(/^./,l=>clips?l:l.toUpperCase()),(id==='vital'?rows(txt):'<p>'+txt+'</p>')+(clips?clips.map((f,i)=>`<div class="clip">${ic('pulse')} ${clips.length===1?'Precórdio':i?'Base esquerda':'Base direita'}<audio controls preload="metadata" src="osce/${f}.mp3" data-clip="${f}"></audio></div>`).join('')+'<small>Amostras clínicas reais de fontes independentes. O ritmo pode variar em relação à ficha simulada.</small>':'')+btn('close','Voltar à consulta','soft full'))
+ pop((clips?'Ausculta ':'')+label.toLowerCase().replace(/^./,l=>clips?l:l.toUpperCase()),(id==='vital'?rows(txt):'<p>'+txt+'</p>')+(clips?clips.map((f,i)=>`<div class="clip">${ic('pulse')} ${clips.length===1?'Precórdio':patient().audioLabels?.[i]||(i?'Base esquerda':'Base direita')}<audio controls preload="metadata" src="osce/${f}.mp3" data-clip="${f}"></audio></div>`).join('')+'<small>Amostras clínicas reais de fontes independentes. O ritmo pode variar em relação à ficha simulada.</small>':'')+btn('close','Voltar à consulta','soft full'))
  panel.querySelectorAll('audio').forEach(a=>a.onplaying=()=>{mark('listen'+a.dataset.clip);panel.querySelectorAll('audio').forEach(b=>{if(a!==b)b.pause()})})
 }
 function labs(){
@@ -163,7 +166,7 @@ function team(last){
  const available=s.order.filter(id=>!has(id))
  const cards=available.map(id=>btn('pick-'+id,'<span>'+actions[id][0]+'</span>'+ic('send'),'option')).join('')
  const history=done.map(id=>'<li><b>'+stamp(s.time[id])+'</b> '+actions[id][0]+'</li>').join('')
- pop('Condutas médicas',`<div class="context">O hospital dispõe de ECG e angioplastia imediata. Escolha uma conduta por vez. A ordem e o tempo contam. Decisões inadequadas podem reduzir a nota.</div>
+ pop('Condutas médicas',`<div class="context">${s.i?'Defina sua prioridade. Em emergências, o jogo considera os dois primeiros minutos para a ação inicial.':'O hospital dispõe de ECG e angioplastia imediata.'} Escolha uma conduta por vez. A ordem e o tempo contam. Decisões inadequadas podem reduzir a nota.</div>
  ${last?'<div class="recorded" role="status">Registrada em '+stamp(s.time[last])+' · '+actions[last][0]+'</div>':''}
  ${done.length?'<details class="history"><summary>Condutas registradas ('+done.length+')</summary><ol>'+history+'</ol></details>':''}
  <div class="options">${cards||'<p>Todas as opções foram registradas.</p>'}</div>
@@ -180,7 +183,7 @@ function pick(id){
 function timeline(log,penalty,deducted){
  if(!s.order)return ''
  return `<section class="sheet timeline"><h2>Suas decisões</h2>
- <p class="note">Tempo decorrido desde o início. Os limites de dois minutos para o suporte inicial e para acionar a hemodinâmica após o ECG são critérios do jogo, não prazos clínicos.</p>
+ <p class="note">Tempo decorrido desde o início. ${s.i?'Na emergência, o limite de dois minutos é um critério do jogo.':'Os limites de dois minutos para o suporte inicial e para acionar a hemodinâmica após o ECG são critérios do jogo, não prazos clínicos.'}</p>
  ${log.map(a=>`<div class="event"><b>${stamp(a.at)}</b><div><strong>${a.title}</strong><p>${a.detail}</p></div><span class="${a.points<0?'loss':a.points?'gain':''}">${a.points>0?'+':''}${a.points} pt</span></div>`).join('')||'<p>Nenhuma conduta registrada. Confira os itens que faltaram em Prioridades e conduta.</p>'}
  ${penalty?'<div class="notice">As decisões inadequadas somaram '+penalty+' pontos de penalidade. Desconto aplicado em Prioridades e conduta — '+deducted+' de 15. A nota da área não pode ficar negativa.</div>':''}</section>`
 }
@@ -195,11 +198,11 @@ function finalForm(){
  pop('Raciocínio clínico',`<p>O relógio continua. Volte à consulta se precisar rever um exame. Seu rascunho fica salvo nesta aba.</p>
  <form id="decision">
  ${area('dx','Hipótese principal','Diagnóstico provável e localização, se aplicável')}
- ${select('trace','Interpretação do ECG',answers.trace)}
- ${select('sounds','Auscultas cardíaca e pulmonar',answers.sounds)}
+ ${s.i?'':select('trace','Interpretação do ECG',answers.trace)}
+ ${select('sounds','Auscultas cardíaca e pulmonar',s.i?soundChoices:answers.sounds)}
  ${area('reason','Justificativa','Relacione os sintomas aos achados dos exames.')}
- ${area('diff','Diagnóstico diferencial','Que outra hipótese grave considerou e por quê?')}
- ${select('priority','Próximo passo',answers.priority)}
+ ${area('diff','Diagnóstico diferencial','Que outra hipótese considerou e por quê?')}
+ ${select('priority','Próximo passo',s.i?priorities:answers.priority)}
  ${area('plan','Conduta inicial','O que faria agora e com qual objetivo?')}
  <div class="line">${btn('close','Voltar','soft')}<button class="primary">Enviar e finalizar ${ic('send')}</button></div></form>`)
  const form=$('#decision')
@@ -214,22 +217,22 @@ function finish(expired){
 }
 function report(){
  screen('report','Casos clínicos')
- const {score,grouped,alerts,log,penalty,deducted}=grade(s)
+ const {score,grouped,alerts,log,penalty,deducted}=s.i?scoreCase(s):grade(s)
  const best=grouped.filter(g=>g.points<g.max).sort((a,b)=>a.points/a.max-b.points/b.max)[0]
- app.innerHTML=`<div class="label">Cardiologia · Estação 01 · ${s.expired?'Tempo esgotado':'Atendimento concluído'} · ${stamp(s.used)}</div>
+ app.innerHTML=`<div class="label">${patient().specialty} · Estação ${digits(s.i+1)} · ${s.expired?'Tempo esgotado':'Atendimento concluído'} · ${stamp(s.used)}</div>
  <div class="scoreHead"><div><h1>Seu desempenho</h1><p>${best?'Na próxima tentativa, dê atenção a '+best.name.toLowerCase()+'.':'Você cumpriu todos os critérios deste roteiro.'}</p></div><div class="score" style="--score:${score}%"><div>${score}<small>/100</small></div></div></div>
  ${alerts.length?'<div class="notice">'+ic('alert')+'<div><b>Pontos críticos</b><p>'+alerts.join(' ')+'</p></div></div>':''}
  <div class="two"><section class="sheet"><h2>Critérios da nota</h2><p class="note">Abra cada área para conferir os pontos e as evidências.</p>
  ${grouped.map(g=>`<details><summary>${g.name}<b>${g.points} / ${g.max}</b></summary>${g.rows.map(r=>`<div class="criterion ${r.ok?'ok':''}">${ic(r.ok?'check':'close')}<div>${r.text}${r.note?'<small>'+r.note+'</small>':''}${r.evidence?'<small>“'+esc(r.evidence)+'”</small>':''}</div><b>${r.earned??(r.ok?r.max:0)}/${r.max}</b></div>`).join('')}${g.deducted?'<p class="note">Desconto por condutas inadequadas · −'+g.deducted+'</p>':''}</details>`).join('')}
  <p class="note">Nota formativa da Selvi. A correção usa ações, escolhas e expressões reconhecidas. Pode não reconhecer sinônimos nem contradições e não avalia a técnica manual. O limite de 2 min é do jogo.</p></section>
- <section class="sheet review"><div class="label">Discussão do caso</div><h2>Infarto com supra de ST inferior</h2>
+ <section class="sheet review"><div class="label">Discussão do caso</div>${s.i?discussion(patient()):`<h2>Infarto com supra de ST inferior</h2>
  <p>O aperto retroesternal começou ao esforço e persistiu em repouso por 40 minutos. Irradiação para o braço esquerdo, sudorese e náusea reforçam a suspeita de isquemia.</p>
  <p><b>ECG.</b> O supra de ST em DII, DIII e aVF localiza a alteração na parede inferior. Há alterações recíprocas em DI e aVL. Uma primeira troponina abaixo do limite não afasta infarto precoce.</p>
  <p><b>Prioridade.</b> Acionar a equipe, monitorizar e obter ECG prontamente. Com esse traçado e o quadro clínico, ativar hemodinâmica para angioplastia primária sem esperar nova troponina. Considerar derivações direitas para avaliar o ventrículo direito.</p>
  <p><b>Diferencial.</b> Dissecção aórtica merece atenção pela gravidade. Ausência de dor em rasgo ou assimetria de pulsos não a exclui. As gravações ilustram bulhas regulares e respiração sem ruídos adventícios evidentes.</p>
  <a href="trilhas.html?r=3&n=20">Revisar o caminho do sangue ↗</a>
- <p class="note"><a href="https://academic.oup.com/ehjacc/article/13/1/55/7280662">Diretriz ESC sobre síndromes coronarianas agudas</a> · <a href="https://linhasdecuidado.saude.gov.br/portal/infarto-agudo-do-miocardio/unidade-de-pronto-atendimento/acolhimento-triagem/">Ministério da Saúde</a></p></section></div>
- ${timeline(log,penalty,deducted)}<details class="sources"><summary>Minha resposta e conversa</summary>${['dx','trace','sounds','reason','diff','priority','plan'].map(k=>'<p>'+esc(answers[k]?.[s.form[k]]||s.form[k]||'—')+'</p>').join('')}${s.messages.map(m=>'<p><b>'+esc(m.q)+'</b><br>'+esc(m.reply)+'</p>').join('')}</details>
+ <p class="note"><a href="https://academic.oup.com/ehjacc/article/13/1/55/7280662">Diretriz ESC sobre síndromes coronarianas agudas</a> · <a href="https://linhasdecuidado.saude.gov.br/portal/infarto-agudo-do-miocardio/unidade-de-pronto-atendimento/acolhimento-triagem/">Ministério da Saúde</a></p>`}</section></div>
+ ${timeline(log,penalty,deducted)}<details class="sources"><summary>Minha resposta e conversa</summary>${['dx',...(s.i?[]:['trace']),'sounds','reason','diff','priority','plan'].map(k=>'<p>'+esc((s.i?{sounds:soundChoices,priority:priorities}:answers)[k]?.[s.form[k]]||s.form[k]||'—')+'</p>').join('')}${s.messages.map(m=>'<p><b>'+esc(m.q)+'</b><br>'+esc(m.reply)+'</p>').join('')}</details>
  <div class="line end">${btn('exit','Casos clínicos','soft')}${btn('again','Refazer estação'+ic('send'),'primary')}</div>${sources()}`
 }
 function exit(){
@@ -258,7 +261,7 @@ document.addEventListener('click',e=>{
  case 'act':if(s.order.includes(k)&&!has(k)){mark(k);team(k)}break
  case 'labs':labs();break
  case 'test':test(k);break
- case 'file':pop('Ficha do paciente','<div class="person"><img src="osce/carlos.webp" alt="Carlos Henrique"><h3>Carlos Henrique<br>54 anos · Masculino</h3></div>'+$('.record dl').outerHTML+btn('close','Voltar','soft full'));break
+ case 'file':pop('Ficha do paciente',`<div class="person"><img src="${patient().photo}" alt=""><h3>${patient().name}<br>${patient().age} anos · ${patient().sex}</h3></div>`+$('.record dl').outerHTML+btn('close','Voltar','soft full'));break
  case 'zoom':b.textContent=$('.trace').classList.toggle('zoom')?'Ajustar':'Ampliar';break
  case 'final':finalForm();break
  case 'exit':exit();break
@@ -277,9 +280,9 @@ function guide(i){
  ['Ficha','Leia a ficha','À direita da foto, confira onde o paciente está, o motivo da consulta e como chegou. A ficha é o ponto de partida. Use a conversa para descobrir o restante.','Ao iniciar esta estação, você tem 10 minutos para atender e enviar sua resposta. No guia, toque nas áreas da imagem para explorá-las sem gastar tempo.'],
  ['Conversa','Faça uma pergunta por vez','Apresente-se no chat, explique seu papel e acolha a preocupação do paciente. Digite uma pergunta e use a seta para enviar. Leia a resposta antes de continuar.','Experimente perguntar “Quando a dor começou?”. Se o paciente não entender, reformule com palavras simples.'],
  ['Exame físico','Examine o paciente','Peça autorização pelo chat. Nos quadrados abaixo da conversa, toque em uma avaliação para ver o achado ou ouvir uma ausculta.','Use fones e ouça cada campo disponível. No fim, você vai interpretar o que ouviu.'],
- ['Exames','Solicite e interprete','Abra Solicitar exames e escolha um exame. Volte à lista para rever os resultados. No eletrocardiograma, toque em Ampliar para observar o traçado.','O momento do pedido também pode valer pontos. Você pode alternar entre conversa, exames e condutas.'],
+ ['Exames','Solicite e interprete','Abra Solicitar exames e escolha um exame. Volte à lista para rever os resultados. Quando houver eletrocardiograma, toque em Ampliar para observar o traçado.','O momento do pedido também pode valer pontos. Você pode alternar entre conversa, exames e condutas.'],
  ['Condutas','Decida o que fazer','Em Condutas médicas, escolha uma ação, leia a confirmação e toque em Confirmar ou Voltar. Você pode tomar outras decisões ao longo da consulta.','A confirmação é definitiva. A ordem e o horário ficam registrados. Uma escolha pode render crédito total, parcial, zero ou desconto.'],
- ['Finalização','Explique seu raciocínio','Toque em Finalizar para abrir o formulário. Registre a hipótese, interprete o ECG e as auscultas, justifique sua conclusão e considere outro diagnóstico. Indique o próximo passo e a conduta inicial.','O tempo continua correndo. Você pode voltar à consulta antes de tocar em Enviar e finalizar. Ao zerar, o jogo corrige o que ficou salvo.'],
+ ['Finalização','Explique seu raciocínio','Toque em Finalizar para abrir o formulário. Registre a hipótese, interprete os exames e as auscultas, justifique sua conclusão e considere outro diagnóstico. Indique o próximo passo e a conduta inicial.','O tempo continua correndo. Você pode voltar à consulta antes de tocar em Enviar e finalizar. Ao zerar, o jogo corrige o que ficou salvo.'],
  ['Pontuação','Entenda sua nota','A Selvi soma seis áreas. A correção mostra os itens cumpridos, o que faltou e o horário das decisões. A avaliação automática usa as ações e os termos reconhecidos nas respostas.','Em Prioridades e conduta, são até 11 pontos pelas decisões e 4 pelo plano final. Exemplo: 9 + 4 − 2 de penalidade = 11/15. O desconto só afeta essa área, que nunca fica negativa.']
  ]
  const scores=[['Comunicação',7,10,'Apresentação, acolhimento e autorização'],['Anamnese',16,20,'História da queixa e antecedentes'],['Avaliação inicial',12,15,'Sinais vitais, perfusão e auscultas'],['Investigação',11,15,'Escolha e momento dos exames'],['Raciocínio clínico',21,25,'Hipótese, interpretação e justificativa'],['Prioridades e conduta',11,15,'Decisões, sequência e plano final']]
@@ -290,7 +293,7 @@ function guide(i){
  ${zone(5,'<span>Condutas médicas</span>')}
  ${zone(4,'<strong>Exames</strong><span>＋ Solicitar exames</span>')}
  ${zone(6,'<b>10:00</b><span>Finalizar →</span>')}
- ${zone(2,'<strong>Consulta</strong><em>Estou com uma dor forte no peito.</em><em>Quando começou?</em><small>Pergunte ao Carlos… '+ic('send')+'</small>')}
+ ${zone(2,'<strong>Consulta</strong><em>Estou com uma dor forte no peito.</em><em>Quando começou?</em><small>Pergunte ao paciente… '+ic('send')+'</small>')}
  ${zone(3,'<strong>Exame físico</strong><span>'+['pulse','heart','lung','hand'].map(k=>ic(k)).join('')+'</span>')}
  </div>`
  const result=`<div class="howScore"><div class="line"><b>Exemplo de correção</b><h3>${scores.reduce((a,v)=>a+v[1],0)}/100</h3></div>${scores.map(([name,pts,max,desc])=>`<div><div class="line"><b>${name}</b>${pts}/${max}</div><small>${desc}</small><div class="howBar"><div style="width:${100*pts/max}%"></div></div></div>`).join('')}</div>`

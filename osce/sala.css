@@ -244,3 +244,17 @@ dialog.decisions{width:min(94vw,820px)}
  .howScore{font-size:12px;gap:7px;padding:12px}.howScore small{font-size:11px}
 }
 .howZone{overflow-wrap:anywhere}.howRoom,.howDemo{min-width:0}.how nav button{min-width:0}@media(max-width:380px){.how .primary,.how .soft{padding:11px 9px;font-size:12px}.z6{flex-wrap:wrap}}
+.shelf{margin-top:14px;padding:0 3%}
+.shelf summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:22px 0;font:26px Georgia;letter-spacing:-.03em}
+.shelf summary small{white-space:nowrap;letter-spacing:0}
+.shelf[open] summary{color:var(--pink)}
+.listing{border-top:1px solid var(--line);padding:16px 0;gap:18px}
+.listing>div{flex:1}
+.listing img{width:62px;height:74px;object-fit:cover;border-radius:13px}
+.listing h3{font-size:24px}
+.lobby #specialty{margin-left:auto}
+@media(min-width:901px){
+.portrait:has(img[src*="fotos"]){background:linear-gradient(#e8d9cf,#533b39)}
+.portrait img[src*="fotos"]{height:auto;top:12%;mask-image:linear-gradient(transparent,#000 7%,#000 82%,transparent)}
+}
+@media(max-width:800px){.listing{flex-wrap:wrap;gap:10px}.listing>div{min-width:60%}.listing .primary{margin-left:auto;padding:11px 15px}.listing h3,.shelf summary{font-size:21px}.listing p{font-size:13px}.lobby #specialty{margin-left:0}.lobby>.line{flex-wrap:wrap}}

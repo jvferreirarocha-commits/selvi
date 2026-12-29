@@ -76,7 +76,7 @@ function respond(raw,last){
  if(hits.some(([k])=>k==='empathy'))tags.push('empathy')
  return {tags,reply:answer.map(x=>x[2]).join(' ')||'Não entendi bem. Pode perguntar de outro jeito, uma coisa por vez?'}
 }
-const physical={
+let physical={
  vital:['Sinais vitais','pulse','Pressão arterial|148/92 mmHg;Pulso|91 bpm;Respiração|20 irpm;SpO₂ em ar ambiente|97%;Temperatura|36,5 °C'],
  general:['Inspeção','eye','Paciente alerta e ansioso, com palidez e sudorese. Fala frases completas. Sem cianose ou uso de musculatura acessória.'],
  heart:['Cardíaca','heart','Ausculta do precórdio. Use fones e ajuste o volume antes de iniciar.',['pcg']],
@@ -86,7 +86,7 @@ const physical={
  neck:['Jugulares','person','A 45°, não se observa ingurgitamento jugular.'],
  perc:['Percussão','point','Som claro pulmonar bilateral e simétrico, inclusive nas bases.']
 }
-const tests={
+let tests={
  ecg:['ECG de 12 derivações','Traçado em repouso',''],
  trop:['Troponina I de alta sensibilidade','Sangue · primeira coleta','Troponina I|9 ng/L;Percentil 99 deste ensaio|26 ng/L;Coleta|Na chegada'],
  glu:['Glicemia capilar','Sangue · à beira do leito','Glicose|136 mg/dL'],
@@ -94,7 +94,7 @@ const tests={
  chem:['Função renal e eletrólitos','Soro','Creatinina|1,0 mg/dL;Ureia|32 mg/dL;Sódio|139 mmol/L;Potássio|4,3 mmol/L'],
  coag:['Coagulograma','Plasma','INR|1,0;TTPa|31 s;Referência do TTPa|25 a 36 s']
 }
-const actions={
+let actions={
  team:['Mobilizar a equipe de emergência','A dor persistente exige avaliação imediata e suporte da equipe.'],
  monitor:['Iniciar monitorização contínua e obter acesso venoso','A monitorização precoce ajuda a detectar arritmias. O acesso permite agir se houver deterioração.'],
  cath:['Acionar a hemodinâmica para intervenção imediata','Com o traçado disponível, a prioridade é a reperfusão. A equipe local pode realizar angioplastia sem demora.'],
