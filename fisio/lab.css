@@ -230,3 +230,245 @@ caption{color:var(--wine);font:23px Georgia}
 }
 
 .profile:before{content:"";position:absolute;inset:-12%;background:url(../osce/fotos/m20.webp) center/cover;filter:blur(22px);opacity:.7;z-index:-3}
+
+/* Entrada de Fisiologia */
+.feature{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:322px;border-radius:26px;background:radial-gradient(ellipse at 71% 54%,#a44860 0,#6b203e 39%,#46152d 75%,#371125);color:#fff7ef;padding:40px 4.3%}
+.featureText{z-index:1;width:59%}
+.feature .eyebrow{color:#ffced7;letter-spacing:.17em}
+.feature h2{font-size:clamp(39px,4.45vw,63px);color:inherit;margin:13px 0;line-height:1.04}
+.feature h2 em{font-weight:400;color:#ffc4cb}
+.feature p{color:#fae3e4;max-width:490px;font-size:17px}
+.feature .actions{margin-top:26px}
+.feature .primary,.feature .pill{font-size:15px;padding:13px 20px;font-weight:500;min-height:48px;border:1px solid #ffe0df66}
+.feature .primary{color:#5d1b38;background:#fff1eb}
+.feature .primary:hover{background:white}
+.feature .pill{background:#5e1a3655;color:white;gap:14px}
+.feature .pill:hover{background:#ffffff20}
+.heroArt{position:absolute;inset:0 0 0 53%;pointer-events:none}
+.heroArt img,.dial,.heroArt svg{position:absolute;top:50%;left:51%;transform:translate(-50%,-50%)}
+.heroArt img{height:96%;width:100%;object-fit:contain;mix-blend-mode:screen;mask-image:radial-gradient(ellipse 33% 62%,black 64%,transparent)}
+.heroArt svg{width:100%;height:19%;stroke:#fdb2bc;opacity:.48}
+.dial{height:91%;aspect-ratio:1;border-radius:50%;outline:1px dashed #ffd5ca45;outline-offset:14px;border:1px solid #ffd5ca45;box-shadow:0 0 60px #fd8a912e,inset 0 0 40px #ffb0c034}
+.dial:before,.dial:after{position:absolute;content:"";inset:3%;border-radius:50%;background:repeating-conic-gradient(#ffefea90 0 .4deg,transparent .4deg 5deg);mask-image:radial-gradient(closest-side,transparent 97%,black 97%);}
+.dial:after{inset:10% auto auto 18%;background:#ffc9b9;mask-image:none;width:7px;height:7px;box-shadow:0 0 12px #ff8598}
+@media(prefers-reduced-motion:no-preference){.heroArt svg{animation:glow 2.5s ease-in-out infinite}@keyframes glow{50%{opacity:.17}}}
+.shelfTitle{margin:34px 0 16px}
+.shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.shelf article{padding:18px 18px 13px;border:1px solid var(--line);border-radius:20px;background:linear-gradient(145deg,#fffdfb,#fffdfa 62%,#fbf4f1);display:flex;flex-direction:column;color:var(--wine)}
+.shelf article:hover{border-color:#c499a6}
+.shelf article .row{margin-bottom:14px}
+.shelf article svg{width:72px;height:50px;stroke-width:2.4;stroke:#a44260;background:radial-gradient(ellipse,#ffe3e0,transparent 68%)}
+.serial{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#f8e8e8;font-size:12px;font-weight:bold;letter-spacing:.05em}
+.shelf h3{font-size:clamp(22px,2.02vw,28px)}
+.shelf article p{font-size:14px;line-height:1.5;color:var(--muted);margin:9px 0 18px;flex:1}
+.scoreline{font-size:13px;margin-bottom:11px;font-weight:bold}
+.entry{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--line);gap:4px;padding-top:11px;font-size:14px}
+.entry button{padding:10px 4px}
+.entry button+button{border-radius:40px;color:white;background:var(--wine);padding:10px 13px}
+.entry button:hover{text-decoration:underline}
+.refs{margin-top:24px}
+.scores{display:grid;grid-template-columns:1.7fr 1fr 1fr;margin-top:20px;font-size:15px;align-items:stretch}
+.scores>*{padding:13px 4px;border-top:1px solid var(--line)}
+.scores button,.scores b{color:var(--wine);text-align:center}
+.scores b:first-child{text-align:left}
+.scores button:hover{background:var(--highlight)}
+/* Área de atividades */
+.lesson main{max-width:1440px;width:94%}
+.lesson .head{margin:18px 0}
+.lesson h1{font-size:clamp(32px,3.15vw,45px)}
+.lesson .head .eyebrow{font-size:11px}
+.lesson h2{font-size:clamp(25px,2.2vw,34px)}
+.lesson .panel,.lesson .dark{padding:clamp(16px,1.45vw,24px)}
+#workspace{display:grid;grid-template-columns:minmax(0,1fr) clamp(370px,33.5vw,490px);align-items:start;gap:16px}
+#lab{grid-area:1/1;min-width:0}
+#desk{grid-area:1/2;position:sticky;top:calc(clamp(56px,7.7vh,70px) + 12px);max-height:calc(100dvh - 100px);overflow:auto;scrollbar-width:thin;padding:18px 20px 22px;border-radius:23px;border:1px solid #d7b7bb;background:linear-gradient(140deg,#fff3ef,#fffdfa 56%);box-shadow:0 9px 28px #58203d09}
+.mode{display:flex;padding:4px;background:#f0e6e4;border-radius:14px}
+.mode button{padding:10px 8px;border-radius:11px;color:var(--wine);font-size:15px;flex:1}
+.mode button[aria-pressed=true]{background:var(--wine);box-shadow:0 2px 6px #5120381c;color:white}
+#practice:not(:empty){margin-top:19px}
+#practice h3{line-height:1.25;letter-spacing:-.022em;font-size:clamp(22px,1.8vw,27px);margin:13px 0}
+#practice h3:focus,#practice h2:focus{outline:none}
+#practice .eyebrow{font-size:12px;margin:0;letter-spacing:.09em}
+.steps{display:flex;gap:5px;margin-top:10px}
+.steps i{height:4px;background:#eadbd9;flex:1;border-radius:4px}
+.steps .lit{background:#ab3d63}
+.instruction,.response,.result p,#routeFeedback{font-size:15px;color:var(--muted);line-height:1.48}
+#routeFeedback,.response{min-height:0;margin-top:12px;color:#7b2847}
+.readings{font-size:21px;font-family:Georgia,serif;margin:14px 0;color:var(--wine)}
+.forward,#inspect,#returnTask{display:inline-flex;font-size:14px;color:var(--wine);margin-top:12px;text-decoration:underline;text-underline-offset:3px}
+#inspect,#returnTask{display:none}
+#practice .answers,#routeAnswers{display:grid;margin-top:14px;grid-template-columns:1fr;gap:8px}
+#practice .answers button,#routeAnswers button{font-size:15px;line-height:1.32;padding:11px 12px;min-height:46px;border-radius:13px;background:#fffefb}
+#practice .answers button:hover,#routeAnswers button:enabled:hover{background:#fbebed}
+#practice .answers span{color:var(--wine)}
+#practice .answers b{color:var(--ink)}
+#routeAnswers .wrong{background:#f3d4d3;border-color:#bc6b73;opacity:.7}
+#practice .explanation{margin:16px 0;font-size:15px;line-height:1.48}
+.explanation p{margin:9px 0}
+.explanation .success,.explanation .failure{font-weight:bold;margin-bottom:9px;color:#18624f}
+.explanation .failure{color:#9f2b48}
+#continue,#finishPath{width:100%}
+.result h2{margin:10px 0}
+.result .actions{gap:8px}
+.result .primary{padding-inline:12px}
+.result .mistake{font-size:14px}
+.lesson .deck{grid-template-columns:minmax(0,37fr) minmax(0,63fr);gap:12px}
+.lesson .deck.clinical{grid-template-columns:minmax(0,42fr) minmax(0,58fr)}
+.lesson #viewer{padding:13px}
+.lesson .switch button{padding:8px 10px;font-size:13px}
+.lesson .read{flex-wrap:wrap;padding:9px 3px}
+.lesson .read>div{flex-direction:column;gap:1px}
+.lesson .rate svg{display:none}
+.lesson .chart{--key:82px}
+.lesson .key{font-size:13px}
+.lesson .monitor .eyebrow{font-size:10px}
+.lesson .transport{gap:6px}
+.lesson .transport button,.lesson .transport select{font-size:13px}
+.lesson #changeGraph{padding-inline:10px}
+.lesson .monitor .hint{min-height:0;font-size:13px}
+.lesson .phases{margin-top:12px}
+.lesson .phaseList button{font-size:13px;padding:8px 10px}
+.lesson .phaseList{margin:11px 0}
+.lesson #explain{font-size:15px;min-height:4.5em}
+.lesson .upright h2{font-size:clamp(23px,2vw,32px)}
+.lesson .upright svg{height:200px}
+.lesson .parameter .row{gap:4px}
+.lesson .gauges .metric b{font-size:clamp(39px,3.7vw,58px)}
+.lesson .controls .row,.lesson .equations,.lesson .postMonitor{font-size:15px}
+.lesson .circuit .row{font-size:13px}
+.lesson .chain{margin:18px 0;border-block:1px solid var(--line);padding-block:16px}
+@media(max-width:1179px){
+ .shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .featureText{width:61%}
+ .feature p{font-size:16px}
+ .feature .primary,.feature .pill{padding:11px 14px}
+ .lesson .deck,.lesson .deck.clinical{grid-template-columns:minmax(0,1fr)}
+ .lesson #viewer{height:240px}
+ .lesson #picture,.lesson #section{inset:2% 20%}
+ .lesson .viewerTop{flex-direction:column;align-items:start}
+ .lesson .switch{flex-direction:column;border-radius:15px}
+ .lesson .rate{padding-left:10px}
+ .lesson .read{position:absolute;top:14px;right:14px;width:22%;display:block}
+ .lesson .read>div{width:100%;border:0}
+ .lesson .read>div+div{margin-top:14px}
+ .lesson .circuit svg{height:225px}
+ .lesson .gauges{display:grid;grid-template-columns:1fr 1fr}
+ .lesson .gauges .eyebrow,.lesson .equations{grid-column:1/-1}
+ .lesson .upright{display:grid;grid-template-columns:1fr 132px;gap:6px}
+ .lesson .upright svg{grid-column:2;grid-row:1/4;height:119px}
+ .lesson .upright p{min-height:0}
+}
+@media(min-width:1180px) and (max-width:1330px){
+ .lesson .rate{font-size:12px}
+ .lesson .monitor h2{font-size:25px}
+ .lesson .monitor .pill{font-size:13px;padding:9px 10px}
+ .lesson .postMonitor .row{flex-wrap:wrap}
+}
+@media(max-width:920px){
+ .feature .actions{gap:8px}
+ .feature h2 em{display:block}
+ .shelf{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .lesson main{width:min(92%,740px)}
+ #workspace{display:block}
+ #lab,.inspect .mode,.inspect .taskBody,.inspect .steps{display:none}
+ #desk{position:static;max-height:none;overflow:visible}
+ .inspect #lab{display:block;margin-top:10px}
+ .inspect #desk{position:sticky;top:clamp(56px,7.7vh,70px);z-index:5;box-shadow:0 6px 18px #49102a15;background:#fff5f0;padding:10px 14px;border-radius:15px}
+ .inspect #practice:not(:empty){margin:0}
+ .inspect #practice h3{font:normal 16px/1.36 Arial,sans-serif;letter-spacing:0;margin:6px 0 0}
+ #inspect,.inspect #returnTask{display:inline-flex;background:#f3e2e3;border-radius:25px;text-decoration:none;padding:10px 15px;font-weight:600}
+ .inspect #returnTask{margin:0;padding:8px 16px;color:white;background:var(--wine)}
+ #locate{display:none}
+ .lesson .deck{gap:10px}
+ #related{font-size:14px}
+ #practice h3{font-size:24px}
+ .shelf article p{margin-bottom:12px}
+ .lesson #viewer{height:310px}
+ .lesson #picture,.lesson #section{inset:4% 16%}
+}
+@media(max-width:680px){
+ .feature{padding:22px;min-height:0}
+ .featureText{width:100%}
+ .feature .eyebrow{font-size:10px}
+ .heroArt{inset:0 -4% auto 61%;height:165px}
+ .heroArt svg{display:none}
+ .heroArt img{mask-image:none}
+ .dial{height:78%;outline-offset:7px}
+ .feature h2{font-size:clamp(31px,8.4vw,41px);margin-bottom:30px}
+ .feature p{font-size:15px;max-width:100%}
+ .feature .actions{margin-top:18px}
+ .feature .primary,.feature .pill{font-size:14px;padding:10px 13px;min-height:42px}
+ .feature .primary svg{display:none}
+ .shelfTitle{margin:22px 0 12px}
+ .shelfTitle h2{font-size:25px}
+ .shelfTitle .pill{font-size:13px}
+ .shelf{grid-template-columns:minmax(0,1fr);gap:10px}
+ .shelf article{display:grid;grid-template-columns:1fr auto;gap:6px 12px;padding:15px 18px}
+ .shelf article .row{grid-area:1/2/3/3;margin:0}
+ .shelf article .serial{display:none}
+ .shelf article h3{font-size:25px}
+ .shelf article p{margin:0}
+ .shelf .scoreline{display:none}
+ .entry{grid-column:1/-1;justify-content:start;gap:17px;margin-top:4px;padding-top:7px}
+ .shelf article svg{width:60px}
+ .lesson .head{margin:14px 0}
+ .lesson h1{font-size:clamp(25px,7.5vw,34px)}
+ .lesson #levels{margin-bottom:10px}
+ .lesson #levels button{font-size:13px;padding:8px 11px}
+ .lesson .upright{display:block}
+ .lesson .upright svg{height:70px;width:90px;margin:-59px 0 0}
+ .lesson .upright p{margin-top:18px}
+ .lesson #viewer{height:295px}
+ .lesson #picture,.lesson #section{inset:16% 1% 18%}
+ .lesson .viewerTop,.lesson .switch{flex-direction:row;align-items:center}
+ .lesson .read{position:static;width:100%;display:flex;padding:10px}
+ .lesson .read>div{flex-direction:row;width:50%;gap:7px}
+ .lesson .read>div+div{margin:0;border-left:1px solid #fff4}
+ .lesson .hint{font-size:13px}
+ #desk{padding:14px;border-radius:18px}
+ .inspect #desk{top:55px}
+ #practice:not(:empty){margin-top:14px}
+ #practice h3{font-size:22px}
+ .lesson #explain{min-height:0}
+ .scores{font-size:13px}
+ .lesson .gauges .metric b{font-size:31px}
+ .lesson .metric small{display:block;min-height:42px}
+}
+@media(max-width:420px){
+ .feature .actions{display:grid;grid-template-columns:1fr 1fr}
+ .feature .primary,.feature .pill{font-size:13px;padding:10px 5px;gap:4px}
+ .feature{padding:20px 15px}
+ .feature h2{font-size:8vw}
+ .heroArt{height:138px}
+ .lesson .upright svg{margin:-36px 0 0;height:51px}
+ .lesson .read>div{font-size:13px}
+ .lesson .gauges{gap:8px}
+ .lesson .gauges .metric b{font-size:27px}
+}
+@media(max-height:550px) and (max-width:920px){.inspect #desk{position:static}}
+.graded #explain,.graded #standingText{display:none}
+.graded .upright svg{height:260px}
+@media(max-width:920px){
+ .inspect #returnTask{font-size:13px;padding:9px 13px}
+ #desk{scroll-margin-top:0}
+ :root{scroll-padding-top:clamp(56px,7.7vh,70px)}
+ .graded .upright svg{height:100px}
+}
+@media(max-width:680px){
+ :root{scroll-padding-top:55px}
+ .graded .upright svg{height:58px}
+ .lesson .upright{min-height:100px}
+ .lesson .upright .eyebrow{max-width:65%}
+ .lesson .upright h2{font-size:22px}
+ .lesson .upright svg{width:76px}
+}
+@media(min-width:601px) and (max-width:680px){
+ .inspect #desk{top:clamp(56px,7.7vh,70px)}
+ :root{scroll-padding-top:clamp(56px,7.7vh,70px)}
+}
+@media(max-width:355px){
+ #practice .eyebrow{font-size:10px;gap:4px}
+ .inspect #returnTask{padding:9px}
+ #progress{font-size:11px}
+ #subtitle{font-size:9px}
+}

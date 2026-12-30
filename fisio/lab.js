@@ -3,6 +3,7 @@ const $=s=>document.querySelector(s), $$=s=>Array.from(document.querySelectorAll
 const names=['Ciclo cardíaco','Circulação','Débito e pressão','Barorreflexo','Caso integrado']
 const ids=['ciclo','circulacao','debito','barorreflexo','caso']
 const icons={
+ pulse:'M1 13h5l3-6 4 12 4-16 2 10h4',
  play:'M6 4l13 8-13 8Z',pause:'M8 5v14M16 5v14',sound:'M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8m3-11q7 7 0 14',check:'M4 12l5 5L20 6',close:'M5 5l14 14M19 5L5 19',heart:'M12 21C-9 8 5-2 12 6c7-8 21 2 0 15Z',book:'M3 4q5-1 9 2 4-3 9-2v15q-4-1-9 2-4-3-9-2V4m9 2v15',loop:'M4 11a8 8 0 1 1 2 7M4 4v7h7',case:'M9 6H4v15h16V6h-5M9 3h6v5H9ZM8 14h8m-4-4v8',target:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 11v2'
 }
 const icon=k=>`<svg aria-hidden="true" viewBox="0 0 24 24"><path d="${icons[k]}"/></svg>`
@@ -11,18 +12,75 @@ const lab=$('#lab'),practice=$('#practice'),modal=$('#modal')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 const storeKey='selvi:fisiologia:cv1'
 let level,records={},cleanup=()=>{},saved=true
-try{const data=JSON.parse(localStorage.getItem(storeKey));for(const k of ids)if(Number.isInteger(data?.[k]?.best))records[k]=data[k]}catch{saved=false}
 function randomize(a){
  const v=a.slice()
  for(let i=v.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[v[i],v[j]]=[v[j],v[i]]}
  return v
 }
+const home=$('#home'),station=$('#station'),desk=$('#desk')
+const guide=[
+ 'Arraste o gráfico para pausar o ciclo. Use “Em corte” para comparar as valvas com as curvas de pressão e volume.',
+ 'Comece nas veias cavas. Acompanhe o ponto dourado no circuito e escolha por onde o sangue passa em seguida.',
+ 'Mova os controles e observe o monitor. Em cada meta, ajuste o único controle liberado e confira o valor.',
+ 'Toque em “Levantar” e compare as curvas. Arraste a linha do tempo para observar a pressão e o pulso no mesmo instante.',
+ 'Leia a história de Paulo e compare as duas medidas de pressão. Use esses dados para justificar cada resposta.'
+]
+const stepsByTopic={
+ 0:[guide[0],'Compare a pressão do átrio esquerdo (AE) com a do ventrículo esquerdo (VE) e a da aorta. Confira as duas valvas na vista em corte.','Alterne para “Pressão × volume” e compare os limites do laço.','Abra “Ausculta”, ouça a gravação e toque em “Localizar B2”. Observe o que muda nas valvas.'],
+ 3:[guide[3],'Examine os primeiros segundos em pé. Compare a pressão com a mudança na frequência cardíaca.','Compare as duas curvas de pressão aos 30 segundos. Pense no que muda para o cérebro.'],
+ 4:[guide[4],'Compare a queda de cada pressão com os critérios de hipotensão ortostática.','Relacione a mudança da medicação e a ingestão de água com o retorno de sangue ao coração.','Pense em qual sinal vital deveria acompanhar a pressão nas duas posições.']
+}
+const labNames=['gráfico','circuito','monitor','simulador','prontuário']
+const descriptions=['Relacione as valvas ao ECG e às curvas de pressão.','Siga o sangue pelo coração, pulmões e tecidos.','Ajuste a frequência, o volume e a resistência.','Compare duas respostas ao ficar de pé.','Investigue a tontura de Paulo ao levantar.']
+const artwork=[
+ 'M5 33h14l6-10 8 24 9-39 7 25h18l5-6 5 6h14M5 48h86',
+ 'M40 18H26a11 11 0 0 0-11 11v6a11 11 0 0 0 11 11h12m18 0h13a11 11 0 0 0 11-11v-6a11 11 0 0 0-11-11H56M30 41l7 5-7 5m34-28-7-5 7-5M48 43C21 27 44 21 48 29c5-8 27-2 0 14Z',
+ 'M17 43a31 31 0 0 1 62 0M48 43l18-20M21 27l6 3m5-14 3 6m13-10v7m28 9-7 3M28 49h40M52 43a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
+ 'M7 15h11c10 0 8 29 20 29s9-30 28-30h23M7 25h9c9 0 9 28 22 28s15-10 31-10h20M50 9v46',
+ 'M30 16H19v37h54V16H62M35 10h22v12H35ZM27 37h10l5-8 7 16 5-8h11'
+]
+let tutorial=false
+const challengeKey=storeKey+':desafio'
+function loadScores(key){
+ const dataOut={}
+ try{
+  const data=JSON.parse(localStorage.getItem(key))
+  for(const k of ids)if(Number.isInteger(data?.[k]?.best))dataOut[k]={best:data[k].best,tries:Number(data[k].tries)||1}
+ }catch{saved=false}
+ return dataOut
+}
+const courses=[loadScores(challengeKey),loadScores(storeKey)]
 function nav(){
- const n=ids.filter(k=>records[k]).length
- $('#progress').innerHTML=`<span class="ring" style="--p:${20*n}%">${icon('target')}</span><span><b>${n} de 5 níveis</b><small>${n===5?'Revisar resultados':'Meu progresso'}</small></span>`
+ records=courses[+tutorial]
+ const n=ids.filter(k=>courses[0][k]).length
+ $('#progress').innerHTML=`<span class="ring" style="--p:${20*n}%">${icon('target')}</span><span><b>${n} de 5 desafios</b><small>Meu progresso</small></span>`
+ if(level<0)return
  $('#levels').innerHTML=names.map((name,i)=>`<button data-go="${i}" ${level===i?'aria-current="step"':''}><span>${records[ids[i]]?icon('check'):num(i+1)}</span>${name}</button>`).join('')
  const active=$('#levels [aria-current]')
  $('#levels').scrollLeft=Math.max(0,active.offsetLeft-16)
+ $('#tutorial').setAttribute('aria-pressed',tutorial)
+ $('#challenge').setAttribute('aria-pressed',!tutorial)
+}
+function cover(){
+ const next=t=>Math.max(0,ids.findIndex(k=>!courses[+t][k]))
+ const target=next(false),start=next(true)
+ home.innerHTML=`<section class="feature">
+ <div class="featureText"><div class="eyebrow">${icon('heart')}Laboratório 01</div>
+ <h2>Sistema <em>cardiovascular</em></h2>
+ <p>Do primeiro batimento à consulta. Explore um coração em ação, teste suas hipóteses e resolva um caso clínico.</p>
+ <div class="actions"><button class="primary" data-go="${start}" data-mode="tutorial">${icon('book')}${start?'Continuar tutorial':'Começar tutorial'}</button>
+ <button class="pill" data-go="${target}" data-mode="challenge">${target?'Continuar desafio':'Ir para o desafio'} <span>→</span></button></div></div>
+ <div class="heroArt" aria-hidden="true"><div class="dial"></div>
+ <svg viewBox="0 0 600 90" preserveAspectRatio="none"><path d="M0 47H48q9-15 18 0h15l6 10 9-49 10 76 7-37h42q14-24 29 0h243q10-14 20 0h18l6 10 8-49 10 76 7-37h25q14-24 29 0h50"/></svg>
+ <img fetchpriority="high" src="cor.webp" alt=""></div></section>
+ <div class="row shelfTitle"><h2>Estude por tema</h2><button class="pill" id="how">Como funciona?</button></div>
+ <div class="shelf">${names.map((v,i)=>`<article>
+  <div class="row"><span class="serial">${num(i+1)}</span><svg aria-hidden="true" viewBox="0 0 96 64"><path d="${artwork[i]}"/></svg></div>
+  <h3>${v}</h3><p>${descriptions[i]}</p>
+  <div class="scoreline">${courses[0][ids[i]]?'Melhor nota · '+courses[0][ids[i]].best+'%':'5 questões'}</div>
+  <div class="entry"><button data-go="${i}" data-mode="tutorial" aria-label="Tutorial de ${v}">${courses[1][ids[i]]?'✓ ':''}Tutorial</button><button data-go="${i}" data-mode="challenge" aria-label="Desafio de ${v}">Desafio ↗</button></div>
+ </article>`).join('')}</div>`
+ $('#how').onclick=()=>popup('Como estudar',`<p><b>1 · Escolha um tema.</b> O tutorial apresenta o simulador e propõe tarefas guiadas. Você também pode ir direto ao desafio.</p><p><b>2 · Consulte o laboratório.</b> Encontre a pergunta e as opções no mesmo painel. No celular, alterne entre a pergunta e os dados usando o botão do painel.</p><p><b>3 · Resolva o desafio.</b> São cinco perguntas por tema. Cada acerto vale 20 pontos. Confira a explicação antes de avançar.</p><p>Os resultados de tutorial e desafio ficam separados neste navegador. Trocar de tema ou modo inicia outra atividade.</p>`)
 }
 function popup(title,body){
  modal.innerHTML=`<div class="row"><h2 id="modalTitle">${title}</h2><button aria-label="Fechar" class="round" id="close">${icon('close')}</button></div>`+body
@@ -30,64 +88,116 @@ function popup(title,body){
  modal.showModal()
 }
 modal.onclose=()=>modal.querySelector('audio')?.pause()
-$('#progress').onclick=()=>popup('Meu progresso',`<p>${saved?'Cada etapa vale o mesmo dentro do nível. O acerto na primeira tentativa conta para a nota. O melhor resultado fica salvo neste navegador.':'Armazenamento indisponível. Resultados válidos nesta página.'}</p>
- ${names.map((n,i)=>{const r=records[ids[i]];return `<button class="scoreRow row" data-go="${i}"><span>${num(i+1)} · ${n}</span><strong>${r?r.best+'%':'Estudar'}</strong></button>`}).join('')}`)
-function go(i){
+$('#progress').onclick=()=>popup('Meu progresso',`<p>${saved?'Melhor resultado por tema neste navegador. Cada desafio tem cinco questões de 20 pontos. No tutorial, vale a primeira tentativa de cada etapa.':'Armazenamento indisponível. Resultados válidos nesta página.'}</p>
+ <div class="scores"><b>Tema</b><b>Tutorial</b><b>Desafio</b>
+ ${names.map((n,i)=>`<span>${n}</span>`+[1,0].map(t=>`<button aria-label="${t?'Tutorial':'Desafio'} de ${n}" data-go="${i}" data-mode="${t?'tutorial':'challenge'}">${courses[t][ids[i]]?courses[t][ids[i]].best+'%':'Iniciar'}</button>`).join('')).join('')}</div>`)
+function renderPage(i,mode){
  if(modal.open)modal.close()
  cleanup()
  cleanup=()=>{}
- level=i
- history.replaceState(null,'','#'+ids[i])
+ level=i;tutorial=mode
+ const landing=i===-1
+ home.hidden=!landing;station.hidden=landing
+ document.body.classList.toggle('lesson',!landing)
+ station.classList.remove('inspect')
+ station.classList.toggle('graded',!tutorial)
+ $('.back').href=landing?'./':'#inicio'
+ $('.back').textContent=landing?'Menu inicial':'Fisiologia'
+ $('#subtitle').innerHTML=icon('pulse')+(landing?'Selvi · Laboratórios':'Fisiologia interativa')
+ $('h1').textContent=landing?'Fisiologia interativa':'Sistema cardiovascular'
+ document.title=landing?'Fisiologia interativa · Selvi':names[i]+' · '+(mode?'Tutorial':'Desafio')+' · Selvi'
  nav()
- practice.innerHTML=''
- lab.innerHTML=''
- const [a,title]=[[17,'Valvas'],[20,'O caminho do sangue'],[15,'Câmaras'],[6,'Aorta'],[20,'O caminho do sangue']][i]
- $('#related').innerHTML=`<a href="trilhas.html?r=3&n=${a}">${icon('book')}Anatomia · ${title}</a><a href="casos.html#fisiologia">${icon('case')}Caso clínico · Tontura ao levantar</a>`
- ;[cycle,route,balance,stand,patient][i]()
+ home.innerHTML='';practice.innerHTML='';lab.innerHTML=''
+ if(landing)cover()
+ else{
+  const [a,title]=[[17,'Valvas'],[20,'O caminho do sangue'],[15,'Câmaras'],[6,'Aorta'],[20,'O caminho do sangue']][i]
+  $('#related').innerHTML=`<a href="trilhas.html?r=3&n=${a}">${icon('book')}Anatomia · ${title}</a><a href="casos.html#fisiologia">${icon('case')}Caso clínico · Tontura ao levantar</a>`
+  ;[cycle,route,balance,stand,patient][i]()
+ }
  window.scrollTo(0,0)
+}
+function go(i,mode){
+ const hash='#'+(mode?'tutorial-':'')+ids[i]
+ if(hash!==location.hash)history.pushState(null,'',hash)
+ renderPage(i,mode)
+}
+function openHash(){
+ const hash=location.hash.slice(1)
+ renderPage(ids.indexOf(hash.replace(/^tutorial-/,'')),hash.startsWith('tutorial-'))
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-go]')
- if(b)go(+b.dataset.go)
+ if(b)go(+b.dataset.go,b.dataset.mode?b.dataset.mode==='tutorial':tutorial)
 })
+$('#tutorial').onclick=()=>{if(!tutorial)go(level,true)}
+$('#challenge').onclick=()=>{if(tutorial)go(level,false)}
+const narrow=matchMedia('(max-width: 920px)')
+function showTask(focus=false){
+ station.classList.remove('inspect')
+ desk.scrollTop=0
+ if(focus){
+  practice.querySelector('h3,h2')?.focus({preventScroll:true})
+  if(narrow.matches||desk.getBoundingClientRect().top<0)desk.scrollIntoView({block:'start'})
+ }
+}
+function inspect(){
+ if(!narrow.matches)return
+ station.classList.add('inspect')
+ desk.scrollIntoView({block:'start'})
+ $('#returnTask').focus({preventScroll:true})
+}
+function frame(index,total,title,body,helper,review=false){
+ practice.innerHTML=`<div class="task">
+ <div class="row"><div class="eyebrow">${icon('target')}${tutorial?'Etapa':'Questão'} ${index} de ${total}</div>
+ <button id="returnTask">${tutorial?'Voltar à tarefa':'Ver respostas'}</button></div>
+ <div class="steps" aria-hidden="true">${Array.from({length:total},(_,i)=>`<i class="${i<index?'lit':''}"></i>`).join('')}</div>
+ <h3 tabindex="-1">${title}</h3>
+ <div class="taskBody">${helper?`<p class="instruction">${helper}</p>`:''}
+ <button id="inspect">Ver ${labNames[level]} ↗</button>${body}</div></div>`
+ $('#returnTask').onclick=()=>showTask(true)
+ $('#inspect').onclick=inspect
+ if(review)$('#inspect').textContent='Rever '+labNames[level]+' ↗'
+ showTask()
+}
 function result(points,review){
  const id=ids[level],r=records[id]
  records[id]={best:Math.max(r?.best||0,points),tries:(r?.tries||0)+1}
- try{localStorage.setItem(storeKey,JSON.stringify(records))}catch{saved=false}
+ try{localStorage.setItem(tutorial?storeKey:challengeKey,JSON.stringify(records))}catch{saved=false}
  nav()
- const next=level===4?'<a class="primary" href="casos.html#fisiologia">Atender Paulo</a>':`<button class="primary" data-go="${level+1}">Próximo nível</button>`
- practice.innerHTML=`<div class="panel result"><div class="row"><div><div class="eyebrow">Resultado · Nível ${num(level+1)}</div><h2>${points===100?'Domínio completo':'Treino concluído'}</h2></div><strong>${points}%</strong></div>
- <p>${points===100?'Você acertou todas as etapas na primeira tentativa.':'Confira abaixo o que revisar para melhorar a pontuação.'} ${saved?'Melhor resultado salvo neste navegador.':'Armazenamento local indisponível.'}</p>
- ${review.map(([q,a])=>`<div class="mistake"><b>${q}</b><p>${a}</p></div>`).join('')}
- <div class="actions"><button class="pill" id="again" data-go="${level}">${icon('loop')}Refazer</button>${next}</div></div>`
- practice.scrollIntoView({block:'nearest'})
+ const next=tutorial?`<button class="primary" data-go="${level}" data-mode="challenge">Fazer desafio →</button>`:level===4?'<a class="primary" href="casos.html#fisiologia">Atender Paulo →</a>':`<button class="primary" data-go="${level+1}">Próximo desafio →</button>`
+ practice.innerHTML=`<div class="result"><div class="eyebrow">${tutorial?'Tutorial':'Desafio'} · ${names[level]}</div><div class="row"><h2 tabindex="-1">${points===100?'Tudo certo!':'Treino concluído'}</h2><strong>${points}%</strong></div>
+ <p>${points===100?'Você acertou todas as etapas na primeira tentativa.':'Revise os itens abaixo e tente melhorar a pontuação.'} ${saved?'Melhor nota salva neste navegador.':'Armazenamento indisponível.'}</p>
+ <div class="actions"><button class="pill" id="again" data-go="${level}">${icon('loop')}Refazer</button>${next}</div>
+ ${tutorial&&level<4?`<button class="forward" data-go="${level+1}">Próximo tutorial →</button>`:'<a class="forward" href="#inicio">Voltar aos temas</a>'}
+ ${review.map(([q,a])=>`<div class="mistake"><b>${q}</b><p>${a}</p></div>`).join('')}</div>`
+ showTask(true)
 }
-function questions(items,onSelect){
+function questions(easy,onSelect){
+ const items=tutorial?easy:bank[level]
  let index=0,misses=[]
  function render(){
-  const [q,right,b,c,why,at]=items[index]
-  if(level!==0||index>0)onSelect?.(at)
-  practice.innerHTML=`<div class="panel task">
-   <div class="row"><div class="eyebrow">${icon('target')}Desafio · ${index+1} de ${items.length}</div>${level===0?'<button id="locate" class="pill">Ver no gráfico</button>':'<small>Uma resposta</small>'}</div>
-   <h3>${q}</h3><div class="answers">${randomize([right,b,c]).map((a,i)=>`<button><span>${'ABC'[i]}</span><b>${a}</b></button>`).join('')}</div>
-   <div class="feedback" role="status"></div></div>`
-  if(level===0)$('#locate').onclick=()=>{onSelect(at);$('.monitor').scrollIntoView({block:'center'})}
-  const options=$$('.answers button')
-  options.forEach(el=>el.onclick=()=>{
-   const correct=el.querySelector('b').textContent===right
+  const item=items[index],q=item[0],right=item[1],options=randomize(item.slice(1,tutorial?4:6))
+  const why=item[tutorial?4:6],at=item[tutorial?5:7]
+  if(!tutorial||level!==0||index>0)onSelect?.(at)
+  const locate=level===0?'<button class="forward" id="locate">Localizar no gráfico ↗</button>':''
+  frame(index+1,items.length,q,`${locate}<div class="answers">${options.map((a,i)=>`<button><span>${'ABCDE'[i]}</span><b>${a}</b></button>`).join('')}</div>`,tutorial?stepsByTopic[level][index]:'Escolha uma alternativa.')
+  if(level===0){
+   $('#locate').onclick=()=>{onSelect(at);$('.monitor').scrollIntoView({block:'nearest'})}
+   if(tutorial&&index===0)$('#inspect').onclick=()=>{onSelect(at);inspect()}
+  }
+  $$('.answers button').forEach((el,i)=>el.onclick=()=>{
+   const correct=options[i]===right
    if(!correct)misses.push([q,right+'. '+why])
-   for(const option of options){
-    option.disabled=true
-    if(option.querySelector('b').textContent===right){option.classList.add('right');option.firstChild.innerHTML=icon('check')}
-    else if(option===el){option.classList.add('wrong');option.firstChild.innerHTML=icon('close')}
-   }
    const last=index+1===items.length
-   $('.feedback').innerHTML=`<div><b>${correct?'Acertou!':'Resposta correta · '+right}</b><p>${why}</p></div><button id="continue" class="primary">${last?'Ver resultado':'Continuar'}</button>`
+   const response=`<div class="explanation"><div class="${correct?'success':'failure'}">${correct?'✓ Resposta correta':'Revise sua resposta'}</div>
+    ${correct?'':`<p>Sua resposta · ${options[i]}</p>`}<b>${right}</b><p>${why}</p></div>
+    <button id="continue" class="primary">${last?'Ver resultado':'Continuar'} →</button>`
+   frame(index+1,items.length,q,response,'',true)
    $('#continue').onclick=()=>{
-    if(!last){index++;render();practice.scrollIntoView({block:'nearest'});return}
+    if(!last){index++;render();showTask(true);return}
     result(Math.round(100*(1-misses.length/items.length)),misses)
    }
-   $('#continue').scrollIntoView({block:'nearest'})
+   showTask(true)
   })
  }
  render()
@@ -185,6 +295,7 @@ function cycle(){
   phaseBtns.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))
  }
  function step(t){
+  if(narrow.matches&&!station.classList.contains('inspect')){frameId=0;last=0;return}
   if(!last)last=t
   if(t-last>=32){ms=(ms+Math.min(80,t-last)*rate)%800;last=t;draw()}
   frameId=requestAnimationFrame(step)
@@ -227,7 +338,11 @@ function cycle(){
  }
  const hide=()=>{if(document.hidden)play(false)}
  document.addEventListener('visibilitychange',hide)
- cleanup=()=>{play(false);document.removeEventListener('visibilitychange',hide)}
+ const resume=()=>{if(playing&&!frameId)play(true)}
+ const observe=new MutationObserver(resume)
+ observe.observe(station,{attributes:true,attributeFilter:['class']})
+ narrow.addEventListener?.('change',resume)
+ cleanup=()=>{play(false);observe.disconnect();narrow.removeEventListener?.('change',resume);document.removeEventListener('visibilitychange',hide)}
  changeGraph(false);play(playing)
  questions([
   ['O complexo QRS aparece no ECG. O que ele representa?','Despolarização ventricular','Repolarização ventricular','Despolarização atrial','O início do QRS antecede o aumento rápido da pressão ventricular. A onda P corresponde à despolarização dos átrios e a T à repolarização ventricular.',172],
@@ -257,33 +372,38 @@ function route(){
  <g text-anchor="middle" font-size="14" fill="white">${['Pulmões','AD','VD','AE','VE','Tecidos'].map((v,i)=>`<text x="${[170,109,113,231,227,170][i]}" y="${[58,115,211,115,211,301][i]}">${v}</text>`).join('')}</g>
  <circle id="dot" r="8" fill="#ffe0a1" stroke="#bc7950" stroke-width="2"/></svg>
  <div class="row"><span style="color:#98d9ff">● Menos O₂</span><span style="color:#ffc1c8">● Mais O₂</span></div></div>
- <div class="panel"><div class="eyebrow">Monte o trajeto</div><h2>O caminho do sangue</h2>
- <p>Parta das veias cavas. Escolha a próxima estrutura até chegar aos tecidos.</p><div class="chain"></div>
- <div id="prompt" class="eyebrow"></div><div id="routeAnswers"></div><p id="routeFeedback" role="status"></p></div></div>`
+ <div class="panel routeInfo"><div class="eyebrow">Ponto dourado</div><h2>O caminho do sangue</h2>
+ <div class="chain"></div><p>AD e AE são os átrios direito e esquerdo. VD e VE são os ventrículos.</p><p>O azul representa sangue com menos oxigênio. O rosa indica sangue mais oxigenado.</p></div></div>`
  const coords=[[28,180],[90,109],[109,159],[94,205],[73,215],[68,67],[144,53],[312,72],[250,109],[231,159],[245,205],[265,215],[272,250],[142,296]]
- function redraw(){
-  const [x,y]=coords[pos-1]
+ function highlight(i){
+  const [x,y]=coords[i]
   $('#dot').setAttribute('cx',x);$('#dot').setAttribute('cy',y)
-  $('.chain').textContent=(pos>3?'… › ':'')+nodes.slice(Math.max(0,pos-3),pos).join('  ›  ')
-  $('#prompt').textContent=pos<nodes.length?'Próxima estrutura · '+pos+' de 13':'Trajeto completo'
-  const choices=randomize([nodes[pos],...randomize(nodes.filter((v,i)=>i!==pos&&i!==pos-1)).slice(0,3)])
-  $('#routeAnswers').innerHTML=pos===nodes.length?'<button class="primary" id="finishPath">Ver resultado</button>':choices.map(v=>`<button>${v}</button>`).join('')
+  $('.chain').textContent=tutorial?(i>2?'… › ':'')+nodes.slice(Math.max(0,i-2),i+1).join('  ›  '):nodes[i]
+ }
+ if(!tutorial){questions(null,highlight);return}
+ function redraw(){
+  highlight(pos-1)
   if(pos===nodes.length){
-   $('#finishPath').onclick=()=>{ $('#finishPath').disabled=true;result(Math.round(100*(13-misses.size)/13),[...misses].map(i=>[nodes[i-1]+' › '+nodes[i],why[i]]))}
+   frame(13,13,'Trajeto completo',`<p>${why[13]}</p><button class="primary" id="finishPath">Ver resultado →</button>`,'')
+   $('#finishPath').onclick=()=>result(Math.round(100*(13-misses.size)/13),[...misses].map(i=>[nodes[i-1]+' › '+nodes[i],why[i]]))
    return
   }
+  const choices=randomize([nodes[pos],...randomize(nodes.filter((v,i)=>i!==pos&&i!==pos-1)).slice(0,3)])
+  frame(pos,13,nodes[pos-1]+' · Qual é a próxima estrutura?',`<div id="routeAnswers">${choices.map(v=>`<button>${v}</button>`).join('')}</div><p id="routeFeedback" role="status"></p>`,pos===1?guide[level]:'Siga o sentido das setas no circuito.')
   $$('#routeAnswers button').forEach(b=>b.onclick=()=>{
    if(b.textContent!==nodes[pos]){
     misses.add(pos);b.disabled=true;b.classList.add('wrong')
     $('#routeFeedback').textContent='Tente outra vez. '+why[pos]
    }else{
-    $('#routeFeedback').textContent=why[pos]
-    pos++;redraw()
+    highlight(pos)
+    if(pos===13){pos++;redraw();showTask(true);return}
+    frame(pos,13,nodes[pos-1]+' → '+nodes[pos],`<div class="explanation"><div class="success">✓ Etapa concluída</div><p>${why[pos]}</p></div><button class="primary" id="continue">Continuar →</button>`,'')
+    $('#continue').onclick=()=>{pos++;redraw();showTask(true)}
+    showTask(true)
    }
   })
  }
  redraw()
- practice.innerHTML='<div class="panel"><h3>Como ler o circuito</h3><p>AD e AE são os átrios direito e esquerdo. VD e VE são os ventrículos. As artérias conduzem sangue para fora do coração e as veias trazem o sangue de volta. As cores representam a oxigenação relativa. O esquema mostra as principais etapas.</p></div>'
 }
 function balance(){
  const params=[['Frequência cardíaca','bpm',50,130,75],['Volume sistólico','mL/bat',40,105,70],['Resistência vascular sistêmica','mmHg·min/L',10,24,16]]
@@ -307,6 +427,7 @@ function balance(){
  function update(){
   const [h,v,r]=values(),{flow,map}=cardio.output(h,v,r)
   sliders.forEach((b,i)=>$('#out'+i).textContent=b.value+' '+params[i][1])
+  if($('.readings'))$('.readings').textContent=fmt(flow,2)+' L/min · '+fmt(map,1)+' mmHg'
   $('#flow').textContent=fmt(flow,2)
   $('#map').textContent=fmt(map,1)
   $('#outBar').style.width=(flow/13.65*100)+'%'
@@ -322,14 +443,19 @@ function balance(){
   update()
  }
  $('#restore').onclick=load
+ if(!tutorial){
+  questions(null,params=>{sliders.forEach((b,i)=>b.value=params[i]);update()})
+  return
+ }
  function task(){
   load()
   const m=missions[current]
-  practice.innerHTML=`<div class="panel task"><div class="eyebrow">${icon('target')}${m?'Meta '+(current+1)+' de 3':'Experimento livre'}</div>
-  <h3>${m?m[0]:'Consegue atingir três metas no monitor?'}</h3><div class="actions"><button id="test" class="primary">${m?'Conferir valores':'Iniciar desafios'}</button>${m?'<button class="pill" id="free">Modo livre</button>':''}</div><p role="status" class="response"></p></div>`
+  frame(Math.max(1,current+1),3,m?m[0]:'Como a frequência altera o débito?',`<div class="readings"></div><div class="actions"><button id="test" class="primary">${m?'Conferir valores':'Iniciar metas'} →</button>${m?'<button class="pill" id="free">Modo livre</button>':''}</div><p role="status" class="response"></p>`,m?'Ajuste o controle de '+params[m[2]][0].toLowerCase()+' e confira a resposta.':guide[level])
+  update()
+  $('#inspect').onclick=inspect
   if(m)$('#free').onclick=()=>{current=-1;misses.clear();task()}
   $('#test').onclick=()=>{
-   if(!m){current=0;task();$('.controls').scrollIntoView({block:'nearest'});return}
+   if(!m){current=0;task();showTask(true);return}
    if(cardio.output(...values())[m[3]]!==m[4]){
     misses.add(current)
     $('.response').textContent='Ainda não. '+m[5]+' Ajuste e confira novamente.'
@@ -341,7 +467,7 @@ function balance(){
    $('#test').textContent=current===2?'Ver resultado':'Próxima meta'
    $('#test').onclick=()=>{
     $('#restore').disabled=false
-    if(current<2){current++;task();return}
+    if(current<2){current++;task();showTask(true);return}
     current=-1;sliders.forEach(b=>b.disabled=false)
     result(Math.round(100*(3-misses.size)/3),[...misses].map(i=>[missions[i][0],missions[i][5]]))
    }
@@ -427,6 +553,6 @@ function patient(){
   ['Que comparação ajudaria a avaliar a compensação reflexa neste caso?','Frequência cardíaca deitado e em pé junto com as pressões','Apenas a frequência respiratória deitado','Apenas a temperatura após ficar em pé','Comparar o pulso nas duas posições ajuda a avaliar a resposta à queda de pressão. O gráfico de 40 segundos do nível anterior é um exemplo fisiológico independente das medidas de Paulo.']
  ])
 }
-function openHash(){go(Math.max(0,ids.indexOf(location.hash.slice(1))))}
 window.addEventListener('hashchange',openHash)
+narrow.addEventListener?.('change',()=>showTask())
 openHash()

@@ -5,25 +5,37 @@
 <meta name="theme-color" content="#64243e">
 <title>Fisiologia interativa · Selvi</title>
 <link rel="stylesheet" href="atlas.css">
-<link rel="stylesheet" href="fisio/lab.css?v=1">
+<link rel="stylesheet" href="fisio/lab.css?v=2">
 <script defer src="fisio/modelo.js?v=1"></script>
-<script defer src="fisio/lab.js?v=1"></script>
+<script defer src="fisio/desafios.js?v=2"></script>
+<script defer src="fisio/lab.js?v=2"></script>
 </head>
 <body>
 <header><div><a class="back" href="./">Menu inicial</a><img class="logo" src="logo.png" alt="Selvi"></div></header>
 <main>
  <div class="head row">
-  <div><div class="eyebrow"><svg viewBox="0 0 36 20" aria-hidden="true"><path d="M1 11h8l3-6 5 13 5-16 3 9h10"/></svg>Sistema cardiovascular</div><h1>Fisiologia interativa</h1></div>
+  <div><div class="eyebrow" id="subtitle"></div><h1>Fisiologia interativa</h1></div>
   <button id="progress" aria-label="Consultar progresso" aria-haspopup="dialog"></button>
  </div>
- <nav id="levels" aria-label="Níveis de fisiologia"></nav>
- <section id="lab" aria-label="Laboratório cardiovascular"></section>
- <section id="practice" aria-label="Desafio do nível"></section>
- <div id="related"></div>
+ <div id="home"></div>
+ <div id="station" hidden>
+  <nav id="levels" aria-label="Temas do sistema cardiovascular"></nav>
+  <div id="workspace">
+   <aside id="desk" aria-label="Área de atividades">
+    <div class="mode"><button id="tutorial">Tutorial</button><button id="challenge">Desafio</button></div>
+    <section id="practice" aria-label="Atividade atual"></section>
+   </aside>
+   <section id="lab" aria-label="Laboratório cardiovascular"></section>
+  </div>
+  <div id="related"></div>
+ </div>
  <details class="refs"><summary>Modelo, gravação e referências</summary>
   <p>As curvas representam um ciclo idealizado do coração esquerdo em ritmo sinusal a 75 bpm. Os tempos, pressões e volumes são ilustrativos. As fases foram agrupadas para estudo. A vista em corte é esquemática e as partículas indicam o sentido do fluxo.</p>
   <p>O experimento de débito usa variáveis independentes e pressão venosa central fixa de 5 mmHg. As curvas de postura são didáticas e não estimam a resposta individual. O caso é fictício. Uso educacional, sem finalidade diagnóstica.</p>
   <ul>
+   <li><a href="https://cvphysiology.com/blood-pressure/bp002">CV Physiology · Pressão arterial e pressão de pulso</a></li>
+   <li>American Heart Association · <a href="https://www.heart.org/en/health-topics/heart-failure/diagnosing-heart-failure/ejection-fraction-heart-failure-measurement">Fração de ejeção</a> e <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11067441/">hipotensão ortostática em adultos com hipertensão</a></li>
+   <li><a href="https://www.msdmanuals.com/pt/profissional/doen%C3%A7as-cardiovasculares/valvopatias/estenose-mitral">Manual MSD · Estenose mitral</a></li>
    <li><a href="https://cvphysiology.com/heart-disease/hd002">R. Klabunde · Ciclo cardíaco e diagrama de Wiggers</a></li>
    <li><a href="https://cvphysiology.com/cardiac-function/cf024">CV Physiology · Relação pressão-volume</a></li>
    <li><a href="https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/about-heart-valves">American Heart Association · Valvas e circulação</a></li>
