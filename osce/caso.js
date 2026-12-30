@@ -74,7 +74,7 @@ function respond(raw,last){
  if(tags.includes('open'))tags.push('place','effort')
  if(hits.some(([k])=>k==='intro'))tags.push('intro')
  if(hits.some(([k])=>k==='empathy'))tags.push('empathy')
- return {tags,reply:answer.map(x=>x[2]).join(' ')||'Não entendi bem. Pode perguntar de outro jeito, uma coisa por vez?'}
+ return {tags,reply:answer.map(x=>x[2]).join(' ')||'Não sei, doutor.'}
 }
 let physical={
  vital:['Sinais vitais','pulse','Pressão arterial|148/92 mmHg;Pulso|91 bpm;Respiração|20 irpm;SpO₂ em ar ambiente|97%;Temperatura|36,5 °C'],

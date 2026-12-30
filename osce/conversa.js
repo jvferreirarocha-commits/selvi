@@ -86,17 +86,30 @@ const scenes={
 function cleanQuestion(raw){
  const fixes={vc:'voce',vce:'voce',sr:'senhor',sra:'senhora',q:'que',oq:'o que',oque:'o que',quew:'que',ta:'esta',tava:'estava',pra:'para',qto:'quanto',qnt:'quanto',qnto:'quanto',qdo:'quando',qd:'quando',dps:'depois',tb:'tambem',tbm:'tambem',alg:'algum',hj:'hoje',icomecar:'comecar',abruto:'abrupto',abrubto:'abrupto',relasao:'relacao',relacoa:'relacao',semtindo:'sentindo',sintindo:'sentindo',sintomass:'sintomas',cmg:'comigo'}
  return norm(raw).replace(/\b[a-z]+\b/g,k=>Object.hasOwn(fixes,k)?fixes[k]:k)
+  .replace(/\b(?:senhor|senhora|sr|sra)\b/g,'voce')
+  .replace(/\b(?:0|zero|um|1) (?:ate|a) (?:dez|10)\b/g,'0 a 10')
+  .replace(/\b(?:falta d ar|falta de ar|ar faltando|sem folego)\b/g,'falta de ar')
+  .replace(/\b(?:inxa|inchass|inchaco|inchasso|inchaso)\b/g,'inchaco')
+  .replace(/\b(?:sintomas? a mais|que outra coisa)\b/g,'o que mais')
+  .replace(/\b(?:ha qto tempo|a quanto tempo|faz qnt tempo)\b/g,'ha quanto tempo')
+  .replace(/\b(?:piora com alguma coisa|o que faz piorar)\b/g,'o que piora')
+  .replace(/\b(?:transpiracao|sudorese)\b/g,'suor')
+  .replace(/\b(?:fez coco|fazer coco|defecou)\b/g,'evacuou').replace(/\b(?:mijar|fazer xixi)\b/g,'urinar')
+  .replace(/\b(?:sintindo|sentidno|sentino)\b/g,'sentindo').replace(/\b(?:comessou|comesou|comeocu)\b/g,'comecou')
+  .replace(/\b(?:medicacoa|medicassao|medicaao)\b/g,'medicacao').replace(/\b(?:tontuera|tontora)\b/g,'tontura')
+  .replace(/\b(?:vomitu|vomitoou|vomitoo)\b/g,'vomitou').replace(/\b(?:relacao se[xs]ual|relacao sexuall)\b/g,'relacao sexual')
+  .replace(/\b(?:remedios?|medicamentos?) (?:de rotina|todo dia|diariamente)\b/g,'remedio de uso continuo')
 }
 function patientAnswer(c,raw,messages=[]){
  const last=messages.at(-1)
  const pilot=c.id==='p01'
- const facts={name:'Meu nome é '+c.name,age:'Tenho '+c.age+' anos',intro:'Prazer, pode me chamar de '+c.name.split(' ')[0],empathy:'Que bom que você está me ouvindo',exam:'Pode me examinar, sim',start:c.start,kind:c.kind,other:c.other,history:c.history,allergy:'Não conheço nenhuma alergia',meds:'Não uso medicação contínua',smoke:'Não fumo',drink:'Não costumo beber álcool',fear:'Quero entender se é algo sério',family:'Não sei de casos parecidos na família',hello:'Olá',thanks:'Agradeço a ajuda'}
+ const facts={name:'Meu nome é '+c.name,age:'Tenho '+c.age+' anos',intro:'Prazer, pode me chamar de '+c.name.split(' ')[0],empathy:'Que bom que você está me ouvindo',exam:'Pode me examinar, sim',start:c.start,kind:c.kind,other:c.other,history:c.history,allergy:'Não conheço nenhuma alergia',meds:'Não uso medicação contínua',smoke:'Não fumo',drink:'Não costumo beber álcool',fear:'Quero entender se é algo sério',family:'Que eu saiba, ninguém da minha família teve algo parecido',hello:'Olá',thanks:'Agradeço a ajuda'}
  const detail=c.follow?.split('|')||[]
  facts.detail=detail.pop()
  const history=norm(c.history||'')
- if(/uso |tomo |medica|remedio|apliquei|bombinha|diuretico|furosemida|insulina|medicamento|losartana|analgesico|vitamina|anti.inflamatorio|ferro|paracetamol|antibiotico|anlodipino|hidroclorotiazida/.test(history))facts.meds=c.history
+ facts.meds=medicationHistory[c.id]||facts.meds
  if(/fumei/.test(history))facts.smoke=c.history
- if(/\b(pai|mae|irma)\b/.test(history))facts.family=c.history
+ if(/\b(pai|mae|irma)\b/.test(history))facts.family=c.history.split(',')[0]
  const answers=new Set(),tags=new Set()
  const say=(k,str=facts[k])=>{
   if(!str)return
@@ -105,87 +118,161 @@ function patientAnswer(c,raw,messages=[]){
  }
  const scripted=k=>lines.find(([key])=>key===k)
  const matches=(k,t)=>scripted(k)[1].test(t)
+ const extra=interviews[c.id]
+ const lastQ=last?cleanQuestion(last.q).replace(/[!?.]+$/,''):''
+ const askMore=/^(?:e )?(?:quanto|quantos|quantas|quanto tempo|ha quanto tempo|quanto por dia|quantas vezes|com que frequencia|qual|qual deles|quais|quais sao|qual o nome|quando|desde quando|qual a cor|de que cor|que horas|de qual lado|qual lado|foi quando|quando foi|a ultima vez|com quem|foi com protecao|quanto saiu|foi muito|quantos dias|onde|e depois|por que)$/
+ const followUp=t=>{
+  if(!last||!askMore.test(t)||!last.tags.length)return false
+  const before=norm(last.reply)
+  if(/qual|quais|nome/.test(t)&&last.tags.includes('family')){
+   if(!c.history||!c.history.startsWith(facts.family))return true
+   say('family',c.history.split(',')[0])
+   return true
+  }
+  const previous=extra.find(r=>r.follow?.test(t)&&last.reply.includes(r.text))
+  if(previous){say(previous.tag,previous.more);return true}
+  if(c.id==='p36'&&intimacy.test(lastQ)&&/quando|tempo|vez|protecao|com quem/.test(t)){
+   say('history',/com quem/.test(t)?'Com minha parceira.':'Foi há umas três semanas, com camisinha.')
+   return true
+  }
+  if(/quanto|quantas|quantos|frequencia|muito/.test(t)&&!/tempo/.test(t)){
+   if(/vomit/.test(before)&&!/(?:nao|sem) (?:cheguei a )?vomit/.test(before)){
+    const times={p14:'Duas vezes hoje.',p18:'Umas quatro vezes desde ontem.',p23:'Três vezes.',p29:'Três vezes hoje.',p36:'Uma vez, depois que a dor começou.'}
+    if(times[c.id]){say('other',times[c.id]);return true}
+   }
+   if(/peso|emagrec|engord|quilos/.test(before)){
+    const weight=extra.find(r=>r.pattern.test('quantos quilos'))
+    if(weight){say(weight.tag,weight.text);return true}
+    if(c.id==='p03'){say('other','Três quilos em cinco dias.');return true}
+   }
+   if(c.id==='p37'&&/sangr/.test(before)){say('detail');return true}
+   if(c.id==='p32'&&/xixi|urina/.test(before)){say('detail');return true}
+  }
+  if(pilot)return false
+  if(last.tags.includes('meds')&&/qual|quais|nome/.test(t)){
+   const med=extra.find(r=>r.tag==='meds'&&r.pattern.test('qual o nome do remedio'))
+   if(c.id==='p14')return true
+   if(med)say('meds',med.text)
+   else say('meds')
+   return true
+  }
+  if(/qual a cor|de que cor/.test(t)){
+   const subject=['catarro','urina','fezes','corrimento','vomito','sangramento'].find(w=>before.includes(w)||lastQ.includes(w))
+   const color=subject&&extra.find(r=>r.pattern.test('cor do '+subject))
+   if(color)say(color.tag,color.text)
+   return true
+  }
+  if(/quando|tempo|que horas/.test(t)&&last.tags.some(k=>['meds','smoke','history'].includes(k))){
+   const more=extra.find(r=>r.pattern.test('quando '+lastQ)&&!r.pattern.test(lastQ))
+   if(more)say(more.tag,more.text)
+   else if(/\bha (?:uns? |uma |dois |duas |tres |quatro |cinco |dez |\d+)/.test(before))say(last.tags.at(-1),last.reply)
+   return true
+  }
+  return false
+ }
  function part(t){
   if(!t)return
+  t=t.replace(/^(?:e )?(?:me (?:diz|diga|conta|conte)|me responde|por favor) /,'').replace(/^(?:e )?voce /,'')
+  if(followUp(t))return
+  if(last&&!pilot&&/^(?:e )?(?:quantas vezes|com que frequencia|quanto|quando|desde quando|quanto tempo|ha quanto tempo|de que cor|qual a cor|quanto por dia)$/.test(t)&&last.tags.includes('other')){
+   const topic=norm(last.reply)
+   if(/noite|banheiro|levanto|xixi|urinar/.test(topic)&&c.id==='p35')return say('other','Umas três vezes por noite.')
+   if(/febre/.test(topic)&&/quanto/.test(t)){
+    const measured=extra.find(r=>r.pattern.test('temperatura'))
+    if(measured)return say(measured.tag,measured.text)
+   }
+  }
+  if(/\b(?:ultima vez que (?:urinou|fez xixi|tomou banho)|qual (?:a |o )?(?:data de nascimento|dia do seu aniversario|numero do seu documento)|data de nascimento|a que horas exatamente)\b/.test(t))return
+  if(/(?:qual |sabe |lembra )(?:e )?(?:a )?marca (?:d|usada)|\b(?:em que ano|que dia|onde|quando) (?:voce )?nasceu|(?:nome|idade|onde mora) (?:d[oa] |o |a )?(?:seu|sua|do seu|da sua) (?!remedio|medicamento|diuretico|inalador|bombinha)|\b(?:seu tio|sua tia|seu primo|sua prima|seu cachorro|seu gato)\b/.test(t))return
+  if(/contato (?:direto )?com/.test(t)&&!/(?:doente|tosse|grip|infect|tubercul|resfri|sintoma|parecid|diarreia|caso|poeira|alguem|pessoa|animal|familiar)/.test(t))return
+  // Unknown clinical details must not match a general keyword or award points.
+  if(/\b(?:tipo (?:de sangue|sanguineo)|grupo sanguineo|fator rh|cpf|cep\b|signo|favorit[oa]|de estimacao|cor (?:do|da|dos|das) (?:ceu|carro|camisa|cabelo|olhos do)|capital d|planeta|qual (?:e )?(?:a |o )?(?:resposta|diagnostico|gabarito|conduta)|qual (?:e )?(?:a )?sua hipotese|resultado (?:da|do|dos)|senha|gabarito|qual (?:e )?(?:o )?tratamento|antibiograma|qual o valor (?:de|da|do) (?:exame|teste|laudo))\b/.test(t))return
+  if(/\b(dosagem|dose exata|miligramas|quantas (?:ui|unidades|gotas)|quantos (?:mg|ml|comprimidos)|dose\b)/.test(t)&&!/ultima dose|aument|mudou|alterou|costume|habitual|esquec/.test(t))return
   const intro=matches('intro',t)||/vou (?:iniciar|comecar) (?:o |seu |o seu )?atendimento/.test(t)
   const exam=matches('exam',t)||/posso (?:te |lhe )?(?:tocar|examinar|apalpar|olhar)|examino|vou (?:te )?examinar/.test(t)
   if(intro){answers.delete('Olá.');say('intro')}
   if(exam)say('exam')
-  if(!intro&&!exam&&matches('empathy',t))say('empathy',pilot?scripted('empathy')[2]:undefined)
-  if(matches('name',t)&&!/nome (?:d[oa]|de) (?:remedio|medicamento|comprimido|doenca)/.test(t))say('name')
-  if(matches('age',t)&&!/ha quantos anos|faz quantos anos/.test(t))say('age')
+  if(!intro&&!exam&&matches('empathy',t)&&!/(?:aconteceu|houve|passa|esta acontecendo) com voce/.test(t))say('empathy',pilot?scripted('empathy')[2]:undefined)
+  if(/(?:\bseu nome|como (?:posso |devo )?(?:te |lhe )?chamar|como (?:voce )?se chama|qual (?:e )?o nome$|identifique)/.test(t))say('name')
+  if(/\b(?:sua idade|idade$|quantos anos(?: voce)? tem|^quantos anos$|quantos anos voce tem)/.test(t)&&!/ha quantos anos|faz quantos anos/.test(t))say('age')
   if(matches('thanks',t))say('thanks')
   if(matches('hello',t)&&!tags.has('intro')&&!exam)say('hello')
   if((intro||exam||matches('hello',t))&&!/\b(que (?:te|voce|esta)|qual|quando|desde|como (?:esta|posso|voce|se)|onde|sente|sentindo|tem|teve|idade|anos|alerg|comecou|ha quanto)/.test(t))return
-  if(/^(e )?(quando|faz quanto tempo|ha quanto tempo|quanto tempo|foi quando|a ultima vez|com quem|foi com protecao)$/.test(t)&&c.id==='p36'&&last&&intimacy.test(cleanQuestion(last.q))){
-   say('history',/com quem/.test(t)?'Prefiro não dizer com quem.':'Foi há umas três semanas, com camisinha.')
-   return
-  }
-  if(last&&/^(e )?(qual|quais|qual deles|quais sao|qual o nome|quanto|quantas vezes|com que frequencia)$/.test(t)&&!pilot){
-   if(c.id==='p36'&&last.reply.includes('vomit'))return say('other','Vomitei uma vez.')
-   if(last.tags.includes('meds'))return say('meds')
-   if(last.tags.includes('history'))return say('history')
-   if(last.tags.includes('other'))return say('other')
-  }
-  if(moreSymptoms.test(t)&&!/(?:mais algum|outr[oa]) (?:remedio|medicamento|doenca|problema de saude|lugar|local|parte)/.test(t)){
+  if(/^(?:e )?(?:mais alguma coisa|mais alguma queixa|o que mais|mais algo|e mais|mais nada|outra coisa|outro sintoma|sintomas associados|e alem disso|algo junto|algum outro sintoma|tem mais alguma coisa|mais algum sintoma|e o resto)$/.test(t)||
+    (moreSymptoms.test(t)&&!/(?:remedio|medicamento|doenca|problema de saude|lugar|local|parte|alerg|articulac|junta|dedo|perna|lado|testiculo|episodio|infeccao|outra vez|parceir)/.test(t))){
    return say('other',pilot?scripted('other')[2]:undefined)
   }
+  if(!pilot&&!matches('allergy',t)&&/\b(?:qual|nome|quais|que|algum|usa|uso de|toma|utiliza)\b.*\b(?:remedio|medicamento|medicacao|medicacoes|comprimido|farmaco)/.test(t)&&!/(?:tomou|usou|ja tentou|para (?:essa|esta|a) dor|desde quando|quanto tempo|ultima dose|diuretico|por que|mudou|come[c]|interromp|efeito|funcionou)/.test(t)){
+   if(c.id==='p14'&&/qual|nome/.test(t))return
+   return say('meds')
+  }
+  const sick=/\b(tem alguma doenca|comorb|doencas previas|historico (?:medico|de saude)|antecedentes pessoais|problema de saude|saude (?:em geral|antes))/.test(t)
+  const meds=/\b(toma\b|tomou|medicacao|medicacoes|medicamento|remedio|comprimido|medicou|faz uso|usa algo|uso continuo|o que usa|usa algum|toma algo|faz tratamento)/.test(t)
+  if(!pilot&&matches('allergy',t)&&!/alergia (?:a |de )?(?:gato|poeira|mofo)/.test(t)){
+   say('allergy')
+   if(!/\b(toma|usa|tomou|faz uso)\b/.test(t))return
+  }
+  if(!pilot&&sick&&!matches('family',t))return say('history')
+  if(/^((?:e )?o que (?:te |lhe )?trouxe|por que (?:veio|procurou)|o que houve|o que aconteceu|qual (?:e )?o motivo|me fale mais sobre|pode (?:me )?(?:contar|falar) mais)/.test(t)&&!pilot)return say('kind')
+  if(!pilot&&/^(?:e )?(?:costuma )?(?:bebe|bebe alcool|bebe bebida alcoolica|consome alcool|ingere bebida alcoolica|toma bebida alcoolica|toma cerveja)$/.test(t)){
+   return say('drink',c.id==='p42'?'Às vezes bebo cerveja. Tomei ontem no churrasco.':facts.drink)
+  }
+  const related=extra.find(r=>r.pattern.test(t))
   const specific=scenes[c.id]?.find(([re])=>re.test(t))
+  const onset=/\b(tem quanto tempo|quanto tempo (?:ja )?faz|esta assim ha quanto|desde quando|quando (?:foi|surgiu|isso|voce|que|a dor|teve inicio)|ha quanto|faz quanto|quanto tempo|duracao|comecou|iniciou|comeco\b|inicio\b|surgiu|subit|de repente|quando$|faz tempo|esta assim desde|comecaram|iniciaram|quanto dura|quando apareceu|desde que horas|que horas (?:foi|isso|sentiu)|quando notou)/.test(t)
+  const follow=detail.some(key=>new RegExp('\\b'+key+(key.length<4?'\\b':'')).test(t))
+  if(related&&(!onset||related.tag==='start'||/durou|dura|tempo (?:sem|fica|ficou|depois|demora|.*(?:oper|cirurg|insulina|diabet|voo|viagem|remedio|vitamina|tentando))|ultima|dose|antibiotico|desde quando.*diabet|quando.*(?:aplic|medic|oper|cirurg|comeu|pedra|parou|menstr|viajou|voltou|voo|viagem|ulcera)|fazendo|aos poucos|gradual|de repente|onde comecou|qual lado|repentina/.test(t))){
+   return say(related.tag,related.text)
+  }
   if(pilot){
    if(specific)return say(specific[1],specific[2])
    const r=respond(t,last)
-   if(r.tags.length||!r.reply.startsWith('Não entendi')){
+   if(r.tags.length||r.reply!=='Não sei, doutor.'){
     r.tags.forEach(k=>tags.add(k))
     answers.add(r.reply)
    }
    return
   }
-  const onset=/\b(desde quando|quando (?:foi|surgiu|isso|voce|que|a dor|teve inicio)|ha quanto|faz quanto|quanto tempo|duracao|comecou|iniciou|comeco\b|inicio\b|surgiu|subit|de repente|quando$|faz tempo|esta assim desde|comecaram|iniciaram|quanto dura)/.test(t)
-  const follow=detail.some(key=>new RegExp('\\b'+key+(key.length<4?'\\b':'')).test(t))
   if(c.id==='p49'&&specific?.[1]==='history')return say('history')
   if(specific&&specific[1]==='start'&&specific[2])return say('start',specific[2])
   if(onset&&!/quanto tempo (?:demora|fuma|usa|toma)|ultima (?:vez|dose)|desde quando (?:fuma|usa|toma)/.test(t)){
-   if(follow&&/duracao|duram|segundos/.test(t))return say('detail')
-   say('start')
-   if(!/como|onde|fazendo|o que (?:voce )?sentiu/.test(t))return
+   if(follow&&/duracao|duram|segundos|ultima vez/.test(t))return say('detail')
+   if(/desde quando/.test(t)||!/quando (?:come|respira|deita|anda|faz|levanta|esta|senta|pega|vai|evacua|urina)\b/.test(t)){
+    say('start')
+    if(!/como|onde|fazendo|o que (?:voce )?sentiu/.test(t))return
+   }
   }
-  if(matches('allergy',t)){
-   say('allergy')
-   if(!/\b(toma|usa|tomou|faz uso)\b/.test(t))return
-  }
-  if(matches('family',t))return say('family')
-  if(matches('smoke',t)&&!/fumaca|perfume/.test(t))return say('smoke')
+  if(matches('family',t)&&!intimacy.test(t))return say('family')
+  if(matches('smoke',t)&&!/fumaca|perfume|habitos alimentares/.test(t))return say('smoke')
   if(follow&&(!specific||!specific[2]&&specific[1]!=='start'))return say('detail')
   if(specific)return say(specific[1],specific[2])
-  if(/\b(toma|tomou|medicacao|medicacoes|medicamento|remedio|comprimido|medicou|tratamento|faz uso|usa algo|uso continuo|utiliza|o que usa|receita|usa algum)/.test(t))return say('meds')
-  if(matches('drink',t)&&!/\b(bebe agua|beber agua|bebe mexe)/.test(t))return say('drink')
+  if(meds&&!/agua|liquido|cerveja|vinho|alcool|cafe|bebida/.test(t))return say('meds')
+  if(/\b(alcool|etili|cerveja|vinho|bebe\b$|bebida alcoolica)/.test(t))return say('drink')
   if(matches('fear',t))return say('fear')
-  if(/\b(anteced|comorb|histor|doenca|saude|condicao medica|problema (?:de saude|cronico)|diagnostico previo|patolog|cirurg|ja (?:teve|sentiu|aconteceu|ocorreu)|outra vez|primeira vez|parecido|diabet|hipertens|pressao alta|gravid|gesta|operou|contracep)/.test(t))return say('history')
+  if(intimacy.test(t))return
+  if(/\b(anteced|comorb|historico medico|doenca previa|doenca cronica|saude|condicao medica|problema cronico|diagnostico previo|patolog|cirurg|ja (?:teve isso|sentiu isso|aconteceu)|outra vez|primeira vez|parecido|operou)/.test(t))return say('history')
   if(unusual.test(t)||accident.test(t)||activity.test(t)||/estava fazendo|o que fazia|gatilho|desencade/.test(t)){
    if(/(?:desde que|acordei|estava |limpei|acord)/.test(norm(c.start)))return say('start')
    if(/viagem|cirurgia|operei|pulei|aumentaram|pancada|quedas|fiquei sem/.test(history))return say('history')
-   return say('context','Não me lembro de nada diferente na rotina que eu consiga ligar a isso.')
+   return
   }
-  if(intimacy.test(t))return say('privacy','É um assunto pessoal. Pode me explicar o que você precisa saber sobre a minha vida sexual?')
-  // Only search the patient's own history. Never disclose the exam, lab, diagnosis or plan.
-  const synonyms=[/vomit|enjo|nause/,/inch|edema/,/dispne|falta de ar|falta ar|sem ar|folego/,/arroxe|mancha|vermelh|rox[oa]|mudou de cor/,/palpita|coracao aceler/,/fezes|evacua|intestino/,/sangue|sangra|hemorr/,/tontur|desmai|apagou|apaguei/,/tosse|catarro|secrecao/,/febre|febril/,urine]
+  // Only search facts the patient can report, never exams or the answer key.
+  const synonyms=[/vomit/,/enjo|nause/,/inch|edema/,/dispne|falta de ar|falta ar|sem ar|folego/,/mancha|vermelh|rox[oa]|mudou de cor/,/palpita|coracao aceler/,/fezes|evacua|intestino/,/sangue|sangra|hemorr/,/tontur|desmai|apagou|apaguei/,/tosse|catarro|secrecao/,/febre|febril/,/gravid|gesta/,/operad|operei|cirurgia/,/diabet/,/hipertens|pressao alta/,urine]
   const topic=synonyms.find(re=>re.test(t))
-  if(topic){
+  if(topic&&!/o que.*sentindo|o que.*traz/.test(t)){
    const field=['other','kind','history','start','detail'].find(k=>topic.test(norm(facts[k]||'')))
-   if(field)return say(field)
-   return say('uncertain','Não sei dizer com certeza. O que percebi foi isso mesmo. '+c.other)
+   if(field)say(field)
+   return
   }
-  if(/\b(sintomas associados|outros sintomas|mais alguma|algo junto|e mais|que acompanha|mais nada)/.test(t))return say('other')
-  const terms=t.split(' ').filter(w=>w.length>=5&&!/^(quando|antes|tenho|tiver|tambem|depois|estou|muito|sentir|ficou|desde|ainda|primeiro|alguma|algum|minha|tempo|agora|hoje|outro|mesmo|fazer|sente|estava|tomou|assim|vezes|sobre|junto|durante|porque)$/.test(w))
+  const terms=t.split(' ').filter(w=>w.length>=5&&!/^(quando|antes|tenho|tiver|tambem|depois|estou|muito|sentir|ficou|desde|ainda|primeiro|alguma|algum|minha|tempo|agora|hoje|outro|mesmo|fazer|sente|estava|tomou|assim|vezes|sobre|junto|durante|porque|parece|sempre|quase|consigo|quero|tinha|estao|voce)$/.test(w))
   const field=['other','history','kind','start'].find(k=>norm(c[k]).split(/\W+/).some(w=>terms.includes(w)))
   if(field)return say(field)
-  if(['open','place','kind','radiation','intensity','relief','pleuritic'].some(k=>matches(k,t))||/o que (?:voce )?(?:esta )?sentindo|queixa|conte mais|como (?:e|se sente)|detalh|sintoma|doendo|sentiu|motivo|o que houve|qual.*dor/.test(t))return say('kind')
+  if(/\b(o que (?:voce )?(?:esta )?(?:sentindo|sentiu|sente|houve|aconteceu|te traz|trouxe|tem\b|acontecendo)|queixa|conte mais|fale mais|(?:te |lhe )?trouxe aqui|trouxe voce aqui|como (?:voce )?(?:esta se sentindo|se sente|esta$|posso ajudar|posso te ajudar)|como (?:e |descreve|descreveria).*(?:dor|sintoma|incomodo)|detalh.*dor|sintoma principal|quais (?:os |sao os |seus )?sintomas|doendo|motivo|qual.*dor|onde (?:doi|sente|fica)|qual lado|que lado|local.*dor|em que posso ajudar|como posso ajudar|tudo bem|o que se passa)/.test(t))return say('kind')
  }
  const question=cleanQuestion(raw)
- // Preserve the article/verb "é" and split only at clear question boundaries.
- for(const chunk of question.split(/[?!.]+|, +(?=(?:e )?(?:qual|como|teve|tem|sente|onde|quando|usa|toma|ha quanto|voce|o que)\b)|\s+e\s+(?=(?:quando|onde|o que|como|qual|voce|teve|sentiu|toma|usa|tem |ha quanto|alguma alergia|febre|vomitou|desde quando)\b)/)){
+ // Keep "é" in descriptions. Split independent questions and paired symptoms.
+ for(const chunk of question.split(/[?!.]+|, +(?=(?:e )?(?:qual|como|teve|tem|sente|onde|quando|usa|toma|ha quanto|voce|o que|febre|vomitou|tosse|calafrio|enjoo)\b)|\s+(?:e|ou)\s+(?=(?:quando|onde|o que|como|qual|voce|teve|sentiu|toma|usa|tem|ha quanto|alguma alergia|alergias?|fuma|bebe|febre|vomitou|vomitos|tosse|calafrios|falta de ar|dor no peito|enjoo|desde quando)\b)/)){
   part(chunk.replace(/,/g,' ').replace(/ +/g,' ').trim())
  }
- const clarify=last&&!last.tags.length?'Ainda não entendi. Pode perguntar de um jeito mais simples?':'Não entendi bem. Pode me dizer a que parte você se refere?'
- return {tags:[...tags],reply:[...answers].join(' ')||clarify}
+ return {tags:[...tags],reply:[...answers].join(' ')||'Não sei, doutor.'}
 }
