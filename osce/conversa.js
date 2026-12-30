@@ -147,6 +147,18 @@ function patientAnswer(c,raw,messages=[],misses=null){
  const followUp=t=>{
   if(!last||!askMore.test(t)||!last.tags.length)return false
   const before=norm(last.reply)
+  // Numa pergunta dupla, explicitar a que se refere a duração. Perguntas
+  // só sobre dieta, remédios ou tabagismo não valem como início da queixa.
+  if(/^(?:e )?(?:desde quando|quando|ha quanto tempo|quanto tempo|quantos dias|que horas)$/.test(t)
+    &&last.tags.some(k=>k==='kind'||k==='open')&&last.tags.some(k=>k==='history'||k==='life')
+    &&dietContext.test(lastQ)){
+   say('start','Se for sobre o que estou sentindo… '+(pilot?scripted('start')[2]:facts.start))
+   return true
+  }
+  if(pilot&&last.tags.includes('life')&&dietContext.test(lastQ)&&/quando|tempo|quantos dias/.test(t)){
+   say('life','Já faz tempo que almoço fora. Não sei dizer desde quando.')
+   return true
+  }
   if(/qual|quais|nome/.test(t)&&last.tags.includes('family')){
    if(!c.history||!c.history.startsWith(facts.family))return true
    say('family',c.history.split(',')[0])
@@ -319,7 +331,7 @@ function patientAnswer(c,raw,messages=[],misses=null){
   if(!text)continue
   const n=hits
   part(text)
-  if(hits===n&&linguagem.eligible(text)&&!dietContext.test(text)&&!deniesCare.test(text)&&!tags.has('exam')&&!tags.has('intro')&&!tags.has('empathy')){
+  if(hits===n&&!askMore.test(text)&&linguagem.eligible(text)&&!dietContext.test(text)&&!deniesCare.test(text)&&!tags.has('exam')&&!tags.has('intro')&&!tags.has('empathy')){
    const matched=linguagem.match(text)
    if(matched&&matched!==text)part(matched)
    if(hits===n&&!matched)misses?.push(text)
