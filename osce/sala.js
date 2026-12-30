@@ -20,7 +20,11 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const stamp=n=>[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')
 const btn=(action,label,cls='')=>'<button type="button" class="'+cls+'" data-act="'+action+'">'+label+'</button>'
 const clock='<span class="clock">'+ic('clock')+'<time></time></span>'
-let s,interval,pending
+let s,interval,pending,controller
+function cancelReply(){
+ clearTimeout(pending);pending=null
+ controller?.abort();controller=null
+}
 try{s=JSON.parse(sessionStorage.getItem(key))}catch{}
 if(s){
  // Earlier sessions only recorded whether the specialty was hidden.
@@ -101,7 +105,7 @@ function lobby(){
  $('#blind').onclick=e=>{e.preventDefault();history.replaceState(null,'','#sorteio');blindDraw()}
 }
 function sources(){return `<details class="sources"><summary>Sobre a simulação e os materiais</summary>
-<p>Uso educacional. Estações fictícias em teste, sem validação docente. Respostas por roteiro e correção por regras locais. A nota não certifica competência clínica. Use apenas dados fictícios. Retratos gerados por IA. Os resultados e as opções são recortes didáticos. A ordem do guia não é uma sequência clínica obrigatória.</p>
+<p>Uso educacional. Estações fictícias em teste, sem validação docente. O navegador interpreta a pergunta e seleciona falas do roteiro do paciente. Em dispositivos compatíveis, a IA local opcional pode ajudar com outras formas de perguntar. A conversa fica nesta aba e a nota segue os critérios da estação. A nota não certifica competência clínica. Use apenas dados fictícios. Retratos gerados por IA. Os resultados e as opções são recortes didáticos. A ordem do guia não é uma sequência clínica obrigatória.</p>
 <p>Os sinais são de registros independentes e não pertencem ao personagem. Laboratório e sinais vitais simulados. O tempo dos exames foi abreviado.</p>
 <p>ECG · Wagner et al., <a href="https://physionet.org/content/ptb-xl/1.0.3/">PTB-XL 1.0.3</a>, registro 08075, PhysioNet. Trechos traçados pela Selvi. Pulmões · M. Fraiwan (2020), <a href="https://data.mendeley.com/datasets/jwyy9np4gv/1">Mendeley Data</a>, amostras B_P12, 30, 31, 32, 37, 49, 50, 51, 59, 60, 68, 73, 75, 86, 87, 89, 92, 94, 96, 98, 108 e 110. Ambos sob <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
 <p>Coração · Kazemnejad, Gordany e Sameni (2021), <a href="https://physionet.org/content/ephnogram/1.0.0/">EPHNOGRAM 1.0.0</a>, ECGPCG0001, ECGPCG0010 e ECGPCG0011, PhysioNet, <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>. Áudios recortados, filtrados, normalizados e convertidos.</p></details>`}
@@ -176,9 +180,12 @@ function brief(index,route){
  portraitFor(c)
  screen('brief','Casos clínicos')
  app.innerHTML=`<div class="sheet briefing"><div class="label">${s.blind?'Sorteio · Especialidade oculta':c.specialty+' · '+c.difficulty}</div><h1>Antes de entrar</h1><p>${index?c.place+' · Atenda um adulto e defina a prioridade do atendimento.':'Você está no pronto atendimento de um hospital com equipe de intervenção disponível. Atenda um adulto que acaba de chegar.'}</p><ol><li>Converse com o paciente e escolha os exames relevantes.</li><li>Em <b>Condutas médicas</b>, confirme as decisões na ordem em que você as tomaria. Escolhas inadequadas podem descontar pontos.</li><li>Em <b>Finalizar</b>, registre seu raciocínio e envie a resposta.</li></ol><div class="notice">${ic('clock')}<div><b>${c.minutes} minutos, incluindo a conclusão</b><br>Ao zerar, o sistema envia o que estiver preenchido. Use fones para ouvir as auscultas.</div></div>
- ${btn('start-'+index,'Iniciar atendimento'+ic('send'),'primary')}<p class="note">Paciente fictício · Chat roteirizado em português · Correção automática por critérios. Não insira dados pessoais.</p></div>`
+ <aside class="deviceAi" hidden><div><b>Interpretação no dispositivo</b><small role="status"></small></div><button type="button" class="soft"></button></aside>
+ ${btn('start-'+index,'Iniciar atendimento'+ic('send'),'primary')}<p class="note">Paciente fictício · Respostas do roteiro em português · Correção automática por critérios. Não insira dados pessoais.</p></div>`
+ linguagem.setup($('.deviceAi'))
 }
 function start(i){
+ linguagem.cancelInstall()
  const duration=cases[i].minutes*60
  setupCase(i)
  s={i,blind:s.blind,route:s.route,order:shuffledActions(),duration,end:Date.now()+duration*1000,messages:[],time:{},form:{},done:false}
@@ -206,10 +213,35 @@ function room(){
   e.preventDefault();if(!left())return tick()
   const input=$('#write input'),q=input.value.trim()
   if(!q)return
-  clearTimeout(pending)
-  s.messages.push({q,at:elapsed(),...patientAnswer(c,q,s.messages)});save();input.value='';input.focus()
-  pending=setTimeout(()=>{pending=null;if(!s.done)chat()},520)
+  cancelReply()
+  const attempt=s,misses=[]
+  const message={q,at:elapsed(),...patientAnswer(c,q,s.messages,misses)}
+  s.messages.push(message);save();input.value='';input.focus()
+  const reveal=()=>{
+   if(attempt!==s||!inConsultation()||s.messages.at(-1)!==message)return
+   cancelReply();chat()
+  }
+  // Registrar a resposta padrão antes de tentar a IA. Pular, enviar outra
+  // mensagem ou esgotar o tempo nunca altera uma nota já fechada.
+  const assisted=linguagem.enabled&&misses.length>0
+  pending=setTimeout(reveal,assisted?3500:520)
   chat()
+  if(assisted){
+   controller=new AbortController()
+   const {signal}=controller
+   linguagem.interpret(misses[0],signal).then(question=>{
+    if(signal.aborted||s!==attempt||!inConsultation()||!left())return
+    if(question){
+     const answer=patientAnswer(c,question,s.messages.slice(0,-1))
+     if(answer.tags.length&&!message.reply.includes(answer.reply)){
+      message.reply=message.tags.length?message.reply+' '+answer.reply:answer.reply
+      message.tags=[...new Set([...message.tags,...answer.tags])]
+      save()
+     }
+    }
+    reveal()
+   }).catch(reveal)
+  }
  }
  clearInterval(interval);interval=setInterval(tick,300);tick()
 }
@@ -327,7 +359,7 @@ function finalForm(){
 }
 function finish(expired){
  if(s.done)return
- clearInterval(interval);clearTimeout(pending);pending=null
+ clearInterval(interval);cancelReply()
  s.used=elapsed();s.expired=expired;s.done=true;save();panel.close();report()
 }
 function report(){
@@ -352,11 +384,12 @@ function report(){
  <div class="line end">${btn('exit','Casos clínicos','soft')}${btn('again','Refazer estação','soft')}${btn('next','Próximo caso'+ic('send'),'primary')}</div>${sources()}`
 }
 function stopAttempt(){
- clearInterval(interval);clearTimeout(pending);pending=null
+ linguagem.cancelInstall()
+ clearInterval(interval);cancelReply()
  if(panel.open)panel.close()
 }
 function exit(){
- stopAttempt();s=null;save();history.replaceState(null,'',location.pathname);lobby()
+ stopAttempt();linguagem.stop();s=null;save();history.replaceState(null,'',location.pathname);lobby()
 }
 $('.back').onclick=e=>{
  if(!s&&app.className==='lobby')return
@@ -407,7 +440,7 @@ function guide(i){
  const steps=[
  ['Paciente','Conheça seu paciente','À esquerda, a foto acompanha o nome, a idade e o sexo. Neste exemplo, você vai atender Carlos Henrique, de 54 anos. No celular, toque em Ficha para consultar esses dados.','Escolha uma estação ou toque em Caso aleatório ao lado de uma especialidade para sortear dentro dela. No desafio às cegas, a especialidade só aparece na correção.'],
  ['Ficha','Leia a ficha','À direita da foto, confira onde o paciente está, o motivo da consulta e como chegou. A ficha é o ponto de partida. Use a conversa para descobrir o restante.','Ao iniciar esta estação, você tem 10 minutos para atender e enviar sua resposta. Use Pular caso para trocar de paciente sem nota, após confirmar. Na tela de resultado, Próximo caso mantém o modo escolhido.'],
- ['Conversa','Faça uma pergunta por vez','Apresente-se no chat, explique seu papel e acolha a preocupação do paciente. Digite uma pergunta e use a seta para enviar. Leia a resposta antes de continuar.','Experimente perguntar “Quando a dor começou?”. Se o paciente não entender, reformule com palavras simples.'],
+ ['Conversa','Converse com o paciente','Diga seu nome, explique seu papel e peça autorização antes de examinar. Use a seta para enviar. Você pode reunir mais de uma pergunta na mesma mensagem.','Experimente “Como você se sente? Quando isso começou?”. Cada assunto reconhecido conta uma vez na correção. Se o paciente não entender, tente outras palavras.'],
  ['Exame físico','Examine o paciente','Peça autorização pelo chat. Nos quadrados abaixo da conversa, toque em uma avaliação para ver o achado ou ouvir uma ausculta.','Use fones e ouça cada campo disponível. No fim, você vai interpretar o que ouviu.'],
  ['Exames','Solicite e interprete','Abra Solicitar exames e escolha um exame. Volte à lista para rever os resultados. Quando houver eletrocardiograma, toque em Ampliar para observar o traçado.','O momento do pedido também pode valer pontos. Você pode alternar entre conversa, exames e condutas.'],
  ['Condutas','Decida o que fazer','Em Condutas médicas, escolha uma ação, leia a confirmação e toque em Confirmar ou Voltar. Você pode tomar outras decisões ao longo da consulta.','A confirmação é definitiva. A ordem e o horário ficam registrados. Uma escolha pode render crédito total, parcial, zero ou desconto.'],

@@ -312,3 +312,8 @@ dialog.decisions{width:min(94vw,820px)}
  .skipCase svg,.consultHead .clock svg,.skipActions svg{display:none}
  .consultHead button{padding-inline:10px}
 }
+
+.deviceAi:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 22px;padding:14px 0;border-block:1px solid var(--line);color:var(--wine)}
+.deviceAi div{flex:1 1 245px}
+.deviceAi small{margin-top:4px}
+.deviceAi .soft{padding:11px 15px}

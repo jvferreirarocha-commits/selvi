@@ -89,7 +89,7 @@ function scoreCase(s){
  asked(4,'start','Início e evolução')
  asked(4,'kind','Caracterizar a queixa')
  asked(4,'other','Sintomas associados')
- asked(3,'history','Antecedentes e contexto')
+ asked(3,'history family smoke drink','Antecedentes e contexto')
  asked(3,'meds','Medicamentos em uso')
  asked(2,'allergy','Alergias')
  area('Avaliação inicial')
