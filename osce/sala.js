@@ -38,6 +38,37 @@ function screen(cls,back){
  $('.back').textContent=back||'Menu inicial';$('.back').href=back?'casos.html':'./'
  window.scrollTo(0,0)
 }
+const specialtyIcons={
+ 'Cardiologia':paths.heart,
+ 'Pneumologia':paths.lung,
+ 'Neurologia':'M12 5a3 3 0 0 0-6-.3A4 4 0 0 0 3 11a4 4 0 0 0 1.7 7A3.8 3.8 0 0 0 12 18V5a3 3 0 0 1 6-.3 4 4 0 0 1 3 6.3 4 4 0 0 1-1.7 7A3.8 3.8 0 0 1 12 18M6 5q0 3 2.5 3M3 11q4-1 4 3m5-2q-3 0-3 4m9-11q0 3-2.5 3m5.5 3q-4-1-4 3m-5-2q3 0 3 4',
+ 'Endocrinologia':'M10 3v5m4-5v5m-4 8v5m4-5v5M9 5h6M10 19h4M10 11C9 7 6 4 4 6s0 6 0 8c0 6 5 6 6 1h4c1 5 6 5 6-1 0-2 2-6 0-8s-5 1-6 5z',
+ 'Gastroenterologia':'M10 2v5c0 3 3 3 4 1 2-4 8-3 8 3 0 7-6 11-12 8-3-1.5-4-1-4 3H2c0-7 3-9 7-8 2 .5 3-1 1-2-3-1-4-3-4-6V2M18 12q0 3-3 4',
+ 'Cirurgia geral':'M9 13 19 3a1.8 1.8 0 0 1 2.5 2.5L12 16zm0 0c-3 .5-3 6-7 7 4 2 8 0 10-4m0-6 2.5 2.5M14 8l2.5 2.5',
+ 'Urologia':'M9 11C8 9 12 6 9 4 5 1 1 7 2 13c.7 5 6 6 7 2zM15 11c1-2-3-5 0-7 4-3 8 3 7 9-.7 5-6 6-7 2zM7 11q4 0 4 5v5m6-10q-4 0-4 5v5',
+ 'Ginecologia e obstetrícia':'M11 21v-4c0-3-4-4-4-9 3-2 7-2 10 0 0 5-4 6-4 9v4M7 8C2 2 0 8 3 11m14-3c5-6 7 0 4 3M6 12a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 1 1 3.4 0m15.4 0a1.7 1.7 0 1 1-3.4 0 1.7 1.7 0 1 1 3.4 0M10 10h4l-2 3z',
+ 'Reumatologia':'M16 2l-5 4C6 5 5 11 9 12c0 5 7 5 7-1l6-4M2 16l4-4m-1 0c-1 4 3 8 7 7l-3 3M14 5l3 3',
+ 'Clínica médica':'M6 3H3v5a5 5 0 0 0 10 0V3h-3M6 2v2m4-2v2M8 13v2a5.5 5.5 0 0 0 11 0v-3m0 0a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5'
+}
+function specialtyShelf(group,index,items,expanded){
+ const id='stations-'+index
+ const shelf=document.createElement('section')
+ shelf.className='sheet shelf'
+ const count=items.length+' '+(items.length===1?'estação':'estações')
+ shelf.innerHTML=`<div class="shelfHead">
+   <h3 id="topic-${index}">${group}<span class="topicIcon"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="${specialtyIcons[group]||paths.plus}"/></svg></span></h3>
+   <button type="button" class="topicDraw" aria-label="Caso aleatório de ${group}">${ic('shuffle')}Caso aleatório</button>
+   <button type="button" class="topicToggle" aria-labelledby="topic-${index} count-${index}" aria-controls="${id}" aria-expanded="${expanded}"><span id="count-${index}">${count}</span><span class="expandMark" aria-hidden="true"></span></button>
+ </div>
+ <div id="${id}" ${expanded?'':'hidden'}>${items.map(c=>`<div class="line listing"><img src="${c.photo}" alt="" loading="lazy"><div><h3>Estação ${digits(c.i+1)} · ${c.title}</h3><p>${c.difficulty} &nbsp; · &nbsp; ${c.minutes} minutos &nbsp; · &nbsp; ${c.place}</p></div>${btn('brief-'+c.i,'Ver estação'+ic('send'),'primary')}</div>`).join('')}</div>`
+ const toggle=shelf.querySelector('.topicToggle'), list=shelf.querySelector('#'+id)
+ toggle.onclick=()=>{
+  list.hidden=!list.hidden
+  toggle.setAttribute('aria-expanded',String(!list.hidden))
+ }
+ shelf.querySelector('.topicDraw').onclick=()=>brief(items[Math.floor(Math.random()*items.length)].i,false)
+ return shelf
+}
 function lobby(){
  screen('lobby')
  const specialties=[...new Set(cases.map(x=>x.specialty))]
@@ -46,12 +77,20 @@ function lobby(){
  <svg class="wave" viewBox="0 0 400 90" aria-hidden="true"><path d="M0 55H80q9-18 18 0h27l6 12 9-61 9 77 8-28h24q20-32 40 0h35q8-15 16 0h20l6 10 9-55 9 71 8-26h21q20-30 38 0h30"/></svg>
  ${btn('random',ic('shuffle')+'Sortear caso','primary')}</section>
  <div class="line"><h2>Por especialidade</h2><select id="specialty" aria-label="Especialidade"><option value="">Todas as especialidades</option>${specialties.map(g=>`<option>${g}</option>`).join("")}</select><select id="filter" aria-label="Dificuldade"><option value="">Todas as dificuldades</option><option>Iniciante</option><option>Intermediário</option><option>Avançado</option></select></div>
- <div id="catalog"></div><p class="note">51 estações fictícias · O sorteio inclui todas as especialidades. Para uma tentativa às cegas, <a href="#sorteio" id="blind">abra o acesso direto</a>.</p>
+ <div id="catalog"></div><p class="note">${cases.length} estações fictícias · O botão de cada especialidade sorteia entre as estações filtradas. Para uma tentativa às cegas, <a href="#sorteio" id="blind">abra o acesso direto</a>.</p>
  ${sources()}`
- const update=()=>{$('#catalog').innerHTML=specialties.map(group=>{
- const items=cases.map((c,i)=>({...c,i})).filter(c=>c.specialty===group&&(!$("#specialty").value||group===$("#specialty").value)&&(!$('#filter').value||$('#filter').value===c.difficulty))
- return items.length?`<details class="sheet shelf" ${$("#specialty").value?"open":""}><summary><span>${group}</span><small>${items.length} ${items.length===1?"estação":"estações"}　＋</small></summary>${items.map(c=>`<div class="line listing"><img src="${c.photo}" alt="" loading="lazy"><div><h3>Estação ${digits(c.i+1)} · ${c.title}</h3><p>${c.difficulty} &nbsp; · &nbsp; ${c.minutes} minutos &nbsp; · &nbsp; ${c.place}</p></div>${btn('brief-'+c.i,'Ver estação'+ic('send'),'primary')}</div>`).join('')}</details>`:''
- }).join('')||'<p class="empty">Ainda não há casos neste nível. Experimente outra especialidade.</p>'}
+ const indexed=cases.map((c,i)=>({...c,i}))
+ const update=()=>{
+  const selected=$('#specialty').value, difficulty=$('#filter').value
+  const catalog=$('#catalog')
+  catalog.replaceChildren()
+  specialties.forEach((group,index)=>{
+   if(selected&&group!==selected)return
+   const items=indexed.filter(c=>c.specialty===group&&(!difficulty||difficulty===c.difficulty))
+   if(items.length)catalog.append(specialtyShelf(group,index,items,!!selected))
+  })
+  if(!catalog.childElementCount)catalog.innerHTML='<p class="empty">Ainda não há casos neste nível. Experimente outra especialidade.</p>'
+ }
  $('#specialty').onchange=$('#filter').onchange=update;update()
  $('#blind').onclick=e=>{e.preventDefault();history.replaceState(null,'','#sorteio');brief(Math.floor(Math.random()*cases.length),true)}
 }
@@ -276,7 +315,7 @@ else lobby()
 
 function guide(i){
  const steps=[
- ['Paciente','Conheça seu paciente','À esquerda, a foto acompanha o nome, a idade e o sexo. Neste exemplo, você vai atender Carlos Henrique, de 54 anos. No celular, toque em Ficha para consultar esses dados.','Para jogar, escolha Ver estação ou Sortear caso. No sorteio, a especialidade só aparece na correção.'],
+ ['Paciente','Conheça seu paciente','À esquerda, a foto acompanha o nome, a idade e o sexo. Neste exemplo, você vai atender Carlos Henrique, de 54 anos. No celular, toque em Ficha para consultar esses dados.','Escolha uma estação ou toque em Caso aleatório ao lado de uma especialidade para sortear dentro dela. No desafio às cegas, a especialidade só aparece na correção.'],
  ['Ficha','Leia a ficha','À direita da foto, confira onde o paciente está, o motivo da consulta e como chegou. A ficha é o ponto de partida. Use a conversa para descobrir o restante.','Ao iniciar esta estação, você tem 10 minutos para atender e enviar sua resposta. No guia, toque nas áreas da imagem para explorá-las sem gastar tempo.'],
  ['Conversa','Faça uma pergunta por vez','Apresente-se no chat, explique seu papel e acolha a preocupação do paciente. Digite uma pergunta e use a seta para enviar. Leia a resposta antes de continuar.','Experimente perguntar “Quando a dor começou?”. Se o paciente não entender, reformule com palavras simples.'],
  ['Exame físico','Examine o paciente','Peça autorização pelo chat. Nos quadrados abaixo da conversa, toque em uma avaliação para ver o achado ou ouvir uma ausculta.','Use fones e ouça cada campo disponível. No fim, você vai interpretar o que ouviu.'],
