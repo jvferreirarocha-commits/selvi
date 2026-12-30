@@ -395,6 +395,11 @@ window.addEventListener('pageshow',tick)
 if(s?.done)report()
 else if(s?.waiting)brief(s.i,s.route)
 else if(s)room()
+else if(location.hash==='#fisiologia'){
+ const paulo=cases.findIndex(c=>c.id==='p02')
+ if(paulo>=0)brief(paulo,caseRoute('ordered'))
+ else lobby()
+}
 else if(location.hash==='#sorteio')blindDraw()
 else lobby()
 

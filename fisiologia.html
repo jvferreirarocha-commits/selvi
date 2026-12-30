@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#64243e">
+<title>Fisiologia interativa · Selvi</title>
+<link rel="stylesheet" href="atlas.css">
+<link rel="stylesheet" href="fisio/lab.css?v=1">
+<script defer src="fisio/modelo.js?v=1"></script>
+<script defer src="fisio/lab.js?v=1"></script>
+</head>
+<body>
+<header><div><a class="back" href="./">Menu inicial</a><img class="logo" src="logo.png" alt="Selvi"></div></header>
+<main>
+ <div class="head row">
+  <div><div class="eyebrow"><svg viewBox="0 0 36 20" aria-hidden="true"><path d="M1 11h8l3-6 5 13 5-16 3 9h10"/></svg>Sistema cardiovascular</div><h1>Fisiologia interativa</h1></div>
+  <button id="progress" aria-label="Consultar progresso" aria-haspopup="dialog"></button>
+ </div>
+ <nav id="levels" aria-label="Níveis de fisiologia"></nav>
+ <section id="lab" aria-label="Laboratório cardiovascular"></section>
+ <section id="practice" aria-label="Desafio do nível"></section>
+ <div id="related"></div>
+ <details class="refs"><summary>Modelo, gravação e referências</summary>
+  <p>As curvas representam um ciclo idealizado do coração esquerdo em ritmo sinusal a 75 bpm. Os tempos, pressões e volumes são ilustrativos. As fases foram agrupadas para estudo. A vista em corte é esquemática e as partículas indicam o sentido do fluxo.</p>
+  <p>O experimento de débito usa variáveis independentes e pressão venosa central fixa de 5 mmHg. As curvas de postura são didáticas e não estimam a resposta individual. O caso é fictício. Uso educacional, sem finalidade diagnóstica.</p>
+  <ul>
+   <li><a href="https://cvphysiology.com/heart-disease/hd002">R. Klabunde · Ciclo cardíaco e diagrama de Wiggers</a></li>
+   <li><a href="https://cvphysiology.com/cardiac-function/cf024">CV Physiology · Relação pressão-volume</a></li>
+   <li><a href="https://www.heart.org/en/health-topics/heart-valve-problems-and-disease/about-heart-valves">American Heart Association · Valvas e circulação</a></li>
+   <li>StatPearls · <a href="https://www.ncbi.nlm.nih.gov/books/NBK470455/">Débito cardíaco</a></li><li>CV Physiology · <a href="https://cvphysiology.com/blood-pressure/bp021">Resistência vascular sistêmica</a> e <a href="https://cvphysiology.com/blood-pressure/bp012">barorreceptores arteriais</a></li>
+   <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8033893/">American Society of Hypertension · Hipotensão ortostática</a></li>
+   <li><a href="https://physionet.org/content/ephnogram/1.0.0/">Ausculta · PhysioNet, EPHNOGRAM 1.0.0</a>. Kazemnejad, Gordany e Sameni (2021). Trecho do acervo da Selvi, <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>.</li>
+  </ul>
+ </details>
+</main><dialog id="modal" aria-labelledby="modalTitle"></dialog>
+<noscript>Ative o JavaScript para usar o laboratório.</noscript></body></html>

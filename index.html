@@ -64,7 +64,10 @@ ul{margin:3dvh auto 0;width:96%}
 li{height:8.3dvh;font-size:min(6.5vw,4.1dvh);gap:4vw}li svg{width:6vw}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important}}
-li a{display:flex;align-items:center;color:inherit;text-decoration:none;gap:inherit;width:100%;height:100%;transition:color .25s}li a span{margin-left:auto;background:#f7b2c3;color:#46142b;border-radius:32px;font:600 clamp(14px,1.1vw,20px) Arial;padding:.52em 1.25em;letter-spacing:0}li a:hover{color:#ffaac0}li a:hover span{background:#fff3ec}</style></head>
+li a{display:flex;align-items:center;color:inherit;text-decoration:none;gap:inherit;width:100%;height:100%;transition:color .25s}li a span{margin-left:auto;background:#f7b2c3;color:#46142b;border-radius:32px;font:600 clamp(14px,1.1vw,20px) Arial;padding:.52em 1.25em;letter-spacing:0}li a:hover{color:#ffaac0}li a:hover span{background:#fff3ec}@media(max-aspect-ratio:2/3),(max-width:600px) and (orientation:portrait){
+ li{font-size:min(5.85vw,3.7dvh);gap:2.5vw}li a span{font-size:min(3.5vw,2.2dvh);padding:.55em 1em}
+} @media(max-width:900px) and (min-aspect-ratio:11/10){li a span{font-size:1.55vw}}
+</style></head>
 <body><main>
 <canvas aria-hidden="true"></canvas>
 <img class="logo" src="logo.png" alt="Selvi">
@@ -73,12 +76,12 @@ li a{display:flex;align-items:center;color:inherit;text-decoration:none;gap:inhe
 <section class="intro">
 <svg class="trace" viewBox="0 0 125 32" stroke-width="1.6" aria-hidden="true"><path d="M1 17H34L40 11L46 22L54 2L63 30L71 13L76 17H122"/></svg>
 <h1>Medicina <em>em jogo.</em></h1>
-<p>A Selvi reúne jogos, resumos e simulados para estudantes e profissionais de medicina. Explore o corpo humano e teste seus conhecimentos.</p>
+<p>Explore a anatomia, experimente como o corpo funciona e use o que aprendeu para atender pacientes em casos clínicos simulados.</p>
 <ul aria-label="Módulos da Selvi">
 <li style="--i:0" ><a href="anatomia.html"><svg viewBox="0 0 32 32"><circle cx="16" cy="5" r="3"/><path d="M3 9q13 4 26 0l-9 6-1 4 4 11h-3l-4-9-4 9H9l4-11-1-4z"/></svg>Anatomia ilustrada<span>Explorar</span></a></li>
-<li style="--i:1" aria-disabled="true"><svg viewBox="0 0 32 32"><path d="M3 29q6 1 11-5l3-4-5-4zM13 17 26 3q1-1 2 0l1 1q1 1 0 2L16 19M22 8l3 3M20 10l3 3M18 12l3 3"/></svg>Cirurgia<svg class="lock" viewBox="0 0 24 24"><use href="#lock"/></svg></li>
-<li style="--i:2" aria-disabled="true"><svg viewBox="0 0 32 32"><path d="M16 8Q10 4 2 6v20q8-2 14 1 6-3 14-1V6q-8-2-14 2v19M6 11l6 1m-6 4 6 1m8-5 6-1m-6 6 6-1"/></svg>Resumos<svg class="lock" viewBox="0 0 24 24"><use href="#lock"/></svg></li>
-<li style="--i:3"><a href="casos.html"><svg viewBox="0 0 32 32"><path d="M11 6H6v23h20V6h-5M9 18h4l2-6 3 11 2-5h3"/><rect x="11" y="3" width="10" height="6" rx="2"/></svg>Casos clínicos<span>Explorar</span></a></li>
+<li style="--i:1"><a href="fisiologia.html"><svg viewBox="0 0 32 32"><path d="M1 16h6l4-9 6 19 5-22 4 12h5"/></svg>Fisiologia interativa<span>Explorar</span></a></li>
+<li style="--i:2"><a href="casos.html"><svg viewBox="0 0 32 32"><path d="M11 6H6v23h20V6h-5M9 18h4l2-6 3 11 2-5h3"/><rect x="11" y="3" width="10" height="6" rx="2"/></svg>Casos clínicos<span>Explorar</span></a></li>
+<li style="--i:3" aria-disabled="true"><svg viewBox="0 0 32 32"><path d="M3 29q6 1 11-5l3-4-5-4zM13 17 26 3q1-1 2 0l1 1q1 1 0 2L16 19M22 8l3 3M20 10l3 3M18 12l3 3"/></svg>Cirurgia<svg class="lock" viewBox="0 0 24 24"><use href="#lock"/></svg></li>
 </ul></section>
 </main>
 <script>
