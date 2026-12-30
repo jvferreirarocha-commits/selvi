@@ -1,6 +1,7 @@
 'use strict'
 const $=s=>document.querySelector(s), app=$('#app'), panel=$('#panel'), key='selvi:osce:1'
 const paths={
+ skip:'M5 5l10 7-10 7zM19 5v14',
  heart:'M12 21C-8 9 6-2 12 6c6-8 20 3 0 15M3 12h5l2-4 3 8 2-4h6',
  lung:'M12 2v7l-5 5m5-5 5 5M9 7C5 7 2 15 2 19c0 3 8 1 8-2v-6m5-4c4 0 7 8 7 12 0 3-8 1-8-2v-6',
  pulse:'M1 12h6l3-9 4 18 3-9h6',
@@ -19,16 +20,21 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const stamp=n=>[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')
 const btn=(action,label,cls='')=>'<button type="button" class="'+cls+'" data-act="'+action+'">'+label+'</button>'
 const clock='<span class="clock">'+ic('clock')+'<time></time></span>'
-let s,interval,pending,blind=location.hash==='#sorteio'
+let s,interval,pending
 try{s=JSON.parse(sessionStorage.getItem(key))}catch{}
-if(s)setupCase(s.i)
+if(s){
+ // Earlier sessions only recorded whether the specialty was hidden.
+ s.route??=caseRoute(s.blind?'all':'ordered')
+ if(!s.waiting)setupCase(s.i)
+}
+const inConsultation=()=>s&&!s.waiting&&!s.done
 function save(){try{sessionStorage.setItem(key,JSON.stringify(s))}catch{}}
 const left=()=>Math.max(0,Math.ceil((s.end-Date.now())/1000))
 const elapsed=()=>s.duration-left()
 const has=id=>s.time[id]!=null
 function mark(id){if(!has(id)){s.time[id]=elapsed();save()}}
 function tick(){
- if(!s||s.done)return
+ if(!inConsultation())return
  const l=left()
  document.querySelectorAll('time').forEach(e=>{e.textContent=stamp(l);e.parentElement.classList.toggle('low',l<=60)})
  if(!l)finish(true)
@@ -66,7 +72,7 @@ function specialtyShelf(group,index,items,expanded){
   list.hidden=!list.hidden
   toggle.setAttribute('aria-expanded',String(!list.hidden))
  }
- shelf.querySelector('.topicDraw').onclick=()=>brief(items[Math.floor(Math.random()*items.length)].i,false)
+ shelf.querySelector('.topicDraw').onclick=()=>brief(draw(items).i,caseRoute('specialty',$('#filter').value))
  return shelf
 }
 function lobby(){
@@ -92,24 +98,66 @@ function lobby(){
   if(!catalog.childElementCount)catalog.innerHTML='<p class="empty">Ainda não há casos neste nível. Experimente outra especialidade.</p>'
  }
  $('#specialty').onchange=$('#filter').onchange=update;update()
- $('#blind').onclick=e=>{e.preventDefault();history.replaceState(null,'','#sorteio');brief(Math.floor(Math.random()*cases.length),true)}
+ $('#blind').onclick=e=>{e.preventDefault();history.replaceState(null,'','#sorteio');blindDraw()}
 }
 function sources(){return `<details class="sources"><summary>Sobre a simulação e os materiais</summary>
 <p>Uso educacional. Estações fictícias em teste, sem validação docente. Respostas por roteiro e correção por regras locais. A nota não certifica competência clínica. Use apenas dados fictícios. Retratos gerados por IA. Os resultados e as opções são recortes didáticos. A ordem do guia não é uma sequência clínica obrigatória.</p>
 <p>Os sinais são de registros independentes e não pertencem ao personagem. Laboratório e sinais vitais simulados. O tempo dos exames foi abreviado.</p>
 <p>ECG · Wagner et al., <a href="https://physionet.org/content/ptb-xl/1.0.3/">PTB-XL 1.0.3</a>, registro 08075, PhysioNet. Trechos traçados pela Selvi. Pulmões · M. Fraiwan (2020), <a href="https://data.mendeley.com/datasets/jwyy9np4gv/1">Mendeley Data</a>, amostras B_P12, 30, 31, 32, 37, 49, 50, 51, 59, 60, 68, 73, 75, 86, 87, 89, 92, 94, 96, 98, 108 e 110. Ambos sob <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
 <p>Coração · Kazemnejad, Gordany e Sameni (2021), <a href="https://physionet.org/content/ephnogram/1.0.0/">EPHNOGRAM 1.0.0</a>, ECGPCG0001, ECGPCG0010 e ECGPCG0011, PhysioNet, <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>. Áudios recortados, filtrados, normalizados e convertidos.</p></details>`}
-function brief(index,random){
- blind=random
+// Keep the selection with the attempt, including while the briefing is open.
+function caseRoute(mode,difficulty='',seen=[]){
+ return {mode,difficulty,seen}
+}
+function draw(pool){
+ return pool[Math.floor(Math.random()*pool.length)]
+}
+function blindDraw(){
+ brief(Math.floor(Math.random()*cases.length),caseRoute('all'))
+}
+function nextPool(){
+ const {mode,difficulty}=s.route
+ const ids=cases.map((c,i)=>i).filter(i=>i!==s.i&&(mode==='all'||cases[i].specialty===patient().specialty))
+ const filtered=difficulty?ids.filter(i=>cases[i].difficulty===difficulty):ids
+ return {ids:filtered.length?filtered:ids,widen:!filtered.length&&!!difficulty}
+}
+function nextDescription(){
+ const {mode,difficulty}=s.route
+ if(mode==='all')return 'Novo sorteio entre todas as especialidades, às cegas.'
+ const group=patient().specialty
+ if(nextPool().widen)return 'Este é o único caso de '+group+' neste nível. O próximo será da mesma área, em outra dificuldade.'
+ return (mode==='specialty'?'Novo sorteio em ':'Próxima estação de ')+group+(difficulty?' · '+difficulty:'')+'.'
+}
+function advance(){
+ const {ids,widen}=nextPool()
+ const {mode,difficulty,seen}=s.route
+ if(!ids.length)return exit()
+ const visited=[...seen,s.i]
+ const remaining=ids.filter(i=>!visited.includes(i))
+ const index=mode==='ordered'?(ids.find(i=>i>s.i)??ids[0]):draw(remaining.length?remaining:ids)
+ const history=mode==='ordered'?[]:remaining.length?visited:[]
+ brief(index,caseRoute(mode,widen?'':difficulty,history))
+}
+function confirmSkip(){
+ pop('Pular este caso?',`<p>Tem certeza de que quer passar para o próximo caso? A tentativa atual será descartada e ficará sem nota.</p>
+ <p class="skipScope">${nextDescription()}</p>
+ <p class="note">O relógio continua até você confirmar.</p>
+ <div class="line skipActions">${btn('close','Continuar caso','soft')}${btn('confirmSkip','Sim, pular'+ic('skip'),'primary')}</div>`)
+ if(panel.open)panel.querySelector('[data-act="close"]').focus()
+}
+function brief(index,route){
+ stopAttempt()
+ s={i:index,route,blind:route.mode==='all',waiting:true}
+ save()
  const c=cases[index]
  screen('brief','Casos clínicos')
- app.innerHTML=`<div class="sheet briefing"><div class="label">${random?'Sorteio · Especialidade oculta':c.specialty+' · '+c.difficulty}</div><h1>Antes de entrar</h1><p>${index?c.place+' · Atenda um adulto e defina a prioridade do atendimento.':'Você está no pronto atendimento de um hospital com equipe de intervenção disponível. Atenda um adulto que acaba de chegar.'}</p><ol><li>Converse com o paciente e escolha os exames relevantes.</li><li>Em <b>Condutas médicas</b>, confirme as decisões na ordem em que você as tomaria. Escolhas inadequadas podem descontar pontos.</li><li>Em <b>Finalizar</b>, registre seu raciocínio e envie a resposta.</li></ol><div class="notice">${ic('clock')}<div><b>${c.minutes} minutos, incluindo a conclusão</b><br>Ao zerar, o sistema envia o que estiver preenchido. Use fones para ouvir as auscultas.</div></div>
+ app.innerHTML=`<div class="sheet briefing"><div class="label">${s.blind?'Sorteio · Especialidade oculta':c.specialty+' · '+c.difficulty}</div><h1>Antes de entrar</h1><p>${index?c.place+' · Atenda um adulto e defina a prioridade do atendimento.':'Você está no pronto atendimento de um hospital com equipe de intervenção disponível. Atenda um adulto que acaba de chegar.'}</p><ol><li>Converse com o paciente e escolha os exames relevantes.</li><li>Em <b>Condutas médicas</b>, confirme as decisões na ordem em que você as tomaria. Escolhas inadequadas podem descontar pontos.</li><li>Em <b>Finalizar</b>, registre seu raciocínio e envie a resposta.</li></ol><div class="notice">${ic('clock')}<div><b>${c.minutes} minutos, incluindo a conclusão</b><br>Ao zerar, o sistema envia o que estiver preenchido. Use fones para ouvir as auscultas.</div></div>
  ${btn('start-'+index,'Iniciar atendimento'+ic('send'),'primary')}<p class="note">Paciente fictício · Chat roteirizado em português · Correção automática por critérios. Não insira dados pessoais.</p></div>`
 }
 function start(i){
  const duration=cases[i].minutes*60
  setupCase(i)
- s={i,blind,order:shuffledActions(),duration,end:Date.now()+duration*1000,messages:[],time:{},form:{},done:false}
+ s={i,blind:s.blind,route:s.route,order:shuffledActions(),duration,end:Date.now()+duration*1000,messages:[],time:{},form:{},done:false}
  save();room()
 }
 function room(){
@@ -120,7 +168,7 @@ function room(){
  <div class="middle">
  <section class="sheet record"><h2>${ic('sheet')}Ficha do paciente</h2><dl><dt>Atendimento</dt><dd>${c.place}</dd><dt>Queixa principal</dt><dd>${s.i?c.title:'“Uma dor forte no peito.”'}</dd><dt>Chegada</dt><dd>${s.i?'Triagem inicial':'Acompanhado da esposa'}</dd></dl>${btn('team',ic('sheet')+'Condutas médicas','soft full')}</section>
  <section class="sheet requests"><h2>${ic('lab')}Exames</h2><div id="requested"></div>${btn('labs','＋ Solicitar exames','primary full')}</section></div>
- <section class="sheet consult"><div class="line consultHead"><h2>Consulta</h2>${clock}${btn('final','Finalizar'+ic('send'),'primary')}</div>
+ <section class="sheet consult"><div class="line consultHead"><h2>Consulta</h2>${clock}${btn('skip',ic('skip')+'Pular caso','skipCase')}${btn('final','Finalizar'+ic('send'),'primary')}</div>
  <div id="chat" role="log" aria-label="Conversa com ${c.name}"></div>
  <form id="write"><input aria-label="Pergunta ao paciente" autocomplete="off" maxlength="350" placeholder="Pergunte ao paciente…" required><button aria-label="Enviar pergunta">${ic('send')}</button></form>
  <div class="exam"><div class="line"><div class="label">Exame físico</div><small id="nexam"></small></div><div id="tiles"></div></div></section>
@@ -260,6 +308,7 @@ function report(){
  const best=grouped.filter(g=>g.points<g.max).sort((a,b)=>a.points/a.max-b.points/b.max)[0]
  app.innerHTML=`<div class="label">${patient().specialty} · Estação ${digits(s.i+1)} · ${s.expired?'Tempo esgotado':'Atendimento concluído'} · ${stamp(s.used)}</div>
  <div class="scoreHead"><div><h1>Seu desempenho</h1><p>${best?'Na próxima tentativa, dê atenção a '+best.name.toLowerCase()+'.':'Você cumpriu todos os critérios deste roteiro.'}</p></div><div class="score" style="--score:${score}%"><div>${score}<small>/100</small></div></div></div>
+ <div class="nextCase"><span>${ic(s.blind||s.route.mode==='specialty'?'shuffle':'sheet')}${nextDescription()}</span>${btn('next','Próximo caso'+ic('send'),'primary')}</div>
  ${alerts.length?'<div class="notice">'+ic('alert')+'<div><b>Pontos críticos</b><p>'+alerts.join(' ')+'</p></div></div>':''}
  <div class="two"><section class="sheet"><h2>Critérios da nota</h2><p class="note">Abra cada área para conferir os pontos e as evidências.</p>
  ${grouped.map(g=>`<details><summary>${g.name}<b>${g.points} / ${g.max}</b></summary>${g.rows.map(r=>`<div class="criterion ${r.ok?'ok':''}">${ic(r.ok?'check':'close')}<div>${r.text}${r.note?'<small>'+r.note+'</small>':''}${r.evidence?'<small>“'+esc(r.evidence)+'”</small>':''}</div><b>${r.earned??(r.ok?r.max:0)}/${r.max}</b></div>`).join('')}${g.deducted?'<p class="note">Desconto por condutas inadequadas · −'+g.deducted+'</p>':''}</details>`).join('')}
@@ -272,26 +321,30 @@ function report(){
  <a href="trilhas.html?r=3&n=20">Revisar o caminho do sangue ↗</a>
  <p class="note"><a href="https://academic.oup.com/ehjacc/article/13/1/55/7280662">Diretriz ESC sobre síndromes coronarianas agudas</a> · <a href="https://linhasdecuidado.saude.gov.br/portal/infarto-agudo-do-miocardio/unidade-de-pronto-atendimento/acolhimento-triagem/">Ministério da Saúde</a></p>`}</section></div>
  ${timeline(log,penalty,deducted)}<details class="sources"><summary>Minha resposta e conversa</summary>${['dx',...(s.i?[]:['trace']),'sounds','reason','diff','priority','plan'].map(k=>'<p>'+esc((s.i?{sounds:soundChoices,priority:priorities}:answers)[k]?.[s.form[k]]||s.form[k]||'—')+'</p>').join('')}${s.messages.map(m=>'<p><b>'+esc(m.q)+'</b><br>'+esc(m.reply)+'</p>').join('')}</details>
- <div class="line end">${btn('exit','Casos clínicos','soft')}${btn('again','Refazer estação'+ic('send'),'primary')}</div>${sources()}`
+ <div class="line end">${btn('exit','Casos clínicos','soft')}${btn('again','Refazer estação','soft')}${btn('next','Próximo caso'+ic('send'),'primary')}</div>${sources()}`
+}
+function stopAttempt(){
+ clearInterval(interval);clearTimeout(pending);pending=null
+ if(panel.open)panel.close()
 }
 function exit(){
- panel.close();clearInterval(interval);clearTimeout(pending);pending=null;s=null;save();history.replaceState(null,'',location.pathname);lobby()
+ stopAttempt();s=null;save();history.replaceState(null,'',location.pathname);lobby()
 }
 $('.back').onclick=e=>{
  if(!s&&app.className==='lobby')return
  e.preventDefault()
- if(s&&!s.done)pop('Sair da estação?','<p>Você perderá esta tentativa e o relógio continua até confirmar.</p><div class="line">'+btn('close','Continuar','soft')+btn('exit','Sair','primary')+'</div>')
+ if(inConsultation())pop('Sair da estação?','<p>Você perderá esta tentativa e o relógio continua até confirmar.</p><div class="line">'+btn('close','Continuar','soft')+btn('exit','Sair','primary')+'</div>')
  else exit()
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]')
  if(!b)return
  const [a,k]=b.dataset.act.split('-')
- if(s&&!s.done&&!left())return tick()
+ if(inConsultation()&&!left())return tick()
  switch(a){
  case 'guide':guide(+k);break
- case 'brief':brief(+k,false);break
- case 'random':brief(Math.floor(Math.random()*cases.length),true);break
+ case 'brief':brief(+k,caseRoute('ordered',$('#filter').value));break
+ case 'random':blindDraw();break
  case 'start':start(+k);break
  case 'close':panel.close();break
  case 'phys':examine(k);break
@@ -304,19 +357,23 @@ document.addEventListener('click',e=>{
  case 'zoom':b.textContent=$('.trace').classList.toggle('zoom')?'Ajustar':'Ampliar';break
  case 'final':finalForm();break
  case 'exit':exit();break
- case 'again':{const {i,blind}=s;exit();brief(i,blind);break}
+ case 'again':if(s?.done)brief(s.i,s.route);break
+ case 'next':if(s?.done)advance();break
+ case 'skip':if(inConsultation())confirmSkip();break
+ case 'confirmSkip':if(inConsultation()&&panel.open)advance();break
  }
 })
 window.addEventListener('pageshow',tick)
 if(s?.done)report()
+else if(s?.waiting)brief(s.i,s.route)
 else if(s)room()
-else if(blind)brief(Math.floor(Math.random()*cases.length),true)
+else if(location.hash==='#sorteio')blindDraw()
 else lobby()
 
 function guide(i){
  const steps=[
  ['Paciente','Conheça seu paciente','À esquerda, a foto acompanha o nome, a idade e o sexo. Neste exemplo, você vai atender Carlos Henrique, de 54 anos. No celular, toque em Ficha para consultar esses dados.','Escolha uma estação ou toque em Caso aleatório ao lado de uma especialidade para sortear dentro dela. No desafio às cegas, a especialidade só aparece na correção.'],
- ['Ficha','Leia a ficha','À direita da foto, confira onde o paciente está, o motivo da consulta e como chegou. A ficha é o ponto de partida. Use a conversa para descobrir o restante.','Ao iniciar esta estação, você tem 10 minutos para atender e enviar sua resposta. No guia, toque nas áreas da imagem para explorá-las sem gastar tempo.'],
+ ['Ficha','Leia a ficha','À direita da foto, confira onde o paciente está, o motivo da consulta e como chegou. A ficha é o ponto de partida. Use a conversa para descobrir o restante.','Ao iniciar esta estação, você tem 10 minutos para atender e enviar sua resposta. Use Pular caso para trocar de paciente sem nota, após confirmar. Na tela de resultado, Próximo caso mantém o modo escolhido.'],
  ['Conversa','Faça uma pergunta por vez','Apresente-se no chat, explique seu papel e acolha a preocupação do paciente. Digite uma pergunta e use a seta para enviar. Leia a resposta antes de continuar.','Experimente perguntar “Quando a dor começou?”. Se o paciente não entender, reformule com palavras simples.'],
  ['Exame físico','Examine o paciente','Peça autorização pelo chat. Nos quadrados abaixo da conversa, toque em uma avaliação para ver o achado ou ouvir uma ausculta.','Use fones e ouça cada campo disponível. No fim, você vai interpretar o que ouviu.'],
  ['Exames','Solicite e interprete','Abra Solicitar exames e escolha um exame. Volte à lista para rever os resultados. Quando houver eletrocardiograma, toque em Ampliar para observar o traçado.','O momento do pedido também pode valer pontos. Você pode alternar entre conversa, exames e condutas.'],

@@ -281,3 +281,29 @@ dialog.decisions{width:min(94vw,820px)}
 @media(max-width:360px){
  .shelf{padding:0 10px}.topicDraw{padding:0 8px;font-size:12px}.topicToggle{gap:6px;font-size:12px}
 }
+
+/* Continuação do atendimento */
+.skipCase{font:500 14px Arial;color:var(--wine);border:1px solid #e1cdd2;padding:10px 14px;gap:6px;white-space:nowrap;border-radius:30px}
+.skipCase svg{width:16px;height:16px}
+.skipCase:hover,.skipCase:focus-visible{background:var(--tint)}
+.skipScope{padding:14px 16px;border-radius:14px;background:#faf0ee;color:var(--wine)}
+.skipActions{margin-top:20px;flex-wrap:wrap}
+.nextCase{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px;padding:14px 18px 14px 22px;background:linear-gradient(105deg,#f6e5e4,#fffaf6);border:1px solid var(--line);border-radius:18px}
+.nextCase span{display:flex;align-items:center;color:var(--wine);gap:12px}
+.report .end{flex-wrap:wrap}
+.report .end [data-act="again"]{margin-left:auto}
+@media(min-width:901px) and (max-width:1020px),(max-width:495px){
+ .consultHead h2{display:none}
+ .consultHead .clock{margin:0 auto 0 0}
+}
+@media(max-width:600px){
+ .skipCase{padding:9px 12px;font-size:13px}
+ .nextCase{flex-wrap:wrap;padding:16px;font-size:14px;gap:12px}
+ .nextCase .primary,.report .end .primary{width:100%}
+ .report .end .soft{flex:1;padding-inline:8px;font-size:13px}
+ .skipActions button{flex:1;padding-inline:9px;font-size:13px}
+}
+@media(max-width:380px){
+ .skipCase svg,.consultHead .clock svg,.skipActions svg{display:none}
+ .consultHead button{padding-inline:10px}
+}
