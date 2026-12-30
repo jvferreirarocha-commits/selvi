@@ -145,11 +145,35 @@ function confirmSkip(){
  <div class="line skipActions">${btn('close','Continuar caso','soft')}${btn('confirmSkip','Sim, pular'+ic('skip'),'primary')}</div>`)
  if(panel.open)panel.querySelector('[data-act="close"]').focus()
 }
+// Start fetching at selection time. Reuse the decoded element in the consultation.
+let preparedPhoto
+function portraitFor(c){
+ if(preparedPhoto?.getAttribute('src')===c.photo)return preparedPhoto
+ const img=new Image()
+ img.alt=c.name
+ img.fetchPriority='high'
+ img.loading='eager'
+ img.onerror=()=>{
+  if(preparedPhoto===img)preparedPhoto=null
+  if(img.isConnected){
+   const retry=document.createElement('button')
+   retry.className='soft'
+   retry.textContent='Recarregar foto'
+   retry.onclick=()=>retry.replaceWith(portraitFor(c))
+   img.replaceWith(retry)
+  }
+ }
+ img.src=c.photo
+ img.decode?.().catch(()=>{})
+ preparedPhoto=img
+ return img
+}
 function brief(index,route){
  stopAttempt()
  s={i:index,route,blind:route.mode==='all',waiting:true}
  save()
  const c=cases[index]
+ portraitFor(c)
  screen('brief','Casos clínicos')
  app.innerHTML=`<div class="sheet briefing"><div class="label">${s.blind?'Sorteio · Especialidade oculta':c.specialty+' · '+c.difficulty}</div><h1>Antes de entrar</h1><p>${index?c.place+' · Atenda um adulto e defina a prioridade do atendimento.':'Você está no pronto atendimento de um hospital com equipe de intervenção disponível. Atenda um adulto que acaba de chegar.'}</p><ol><li>Converse com o paciente e escolha os exames relevantes.</li><li>Em <b>Condutas médicas</b>, confirme as decisões na ordem em que você as tomaria. Escolhas inadequadas podem descontar pontos.</li><li>Em <b>Finalizar</b>, registre seu raciocínio e envie a resposta.</li></ol><div class="notice">${ic('clock')}<div><b>${c.minutes} minutos, incluindo a conclusão</b><br>Ao zerar, o sistema envia o que estiver preenchido. Use fones para ouvir as auscultas.</div></div>
  ${btn('start-'+index,'Iniciar atendimento'+ic('send'),'primary')}<p class="note">Paciente fictício · Chat roteirizado em português · Correção automática por critérios. Não insira dados pessoais.</p></div>`
@@ -164,7 +188,7 @@ function room(){
  const c=patient()
  if(!s.order){s.order=shuffledActions();save()}
  screen('room','Casos clínicos')
- app.innerHTML=`<section class="portrait"><img src="${c.photo}" alt="${c.name}"><div><div class="label">Paciente simulado</div><h2>${c.name}</h2><p>${c.age} anos · ${c.sex}</p></div></section>
+ app.innerHTML=`<section class="portrait"><figure></figure><div class="identity"><div class="label">Paciente simulado</div><h2>${c.name}</h2><p>${c.age} anos · ${c.sex}</p></div></section>
  <div class="middle">
  <section class="sheet record"><h2>${ic('sheet')}Ficha do paciente</h2><dl><dt>Atendimento</dt><dd>${c.place}</dd><dt>Queixa principal</dt><dd>${s.i?c.title:'“Uma dor forte no peito.”'}</dd><dt>Chegada</dt><dd>${s.i?'Triagem inicial':'Acompanhado da esposa'}</dd></dl>${btn('team',ic('sheet')+'Condutas médicas','soft full')}</section>
  <section class="sheet requests"><h2>${ic('lab')}Exames</h2><div id="requested"></div>${btn('labs','＋ Solicitar exames','primary full')}</section></div>
@@ -173,13 +197,17 @@ function room(){
  <form id="write"><input aria-label="Pergunta ao paciente" autocomplete="off" maxlength="350" placeholder="Pergunte ao paciente…" required><button aria-label="Enviar pergunta">${ic('send')}</button></form>
  <div class="exam"><div class="line"><div class="label">Exame físico</div><small id="nexam"></small></div><div id="tiles"></div></div></section>
  <div class="mobile">${btn('file',ic('sheet')+'Ficha')}${btn('labs',ic('lab')+'Exames')}${btn('team',ic('sheet')+'Condutas')}</div>`
+ const frame=$('.portrait figure')
+ const photo=portraitFor(c)
+ frame.append(photo)
+ frame.parentElement.style.setProperty('--photo','url("'+photo.src+'")')
  refresh();chat()
  $('#write').onsubmit=e=>{
   e.preventDefault();if(!left())return tick()
   const input=$('#write input'),q=input.value.trim()
   if(!q)return
   clearTimeout(pending)
-  s.messages.push({q,at:elapsed(),...(s.i?askCase(c,q):respond(q,s.messages.at(-1)))});save();input.value='';input.focus()
+  s.messages.push({q,at:elapsed(),...patientAnswer(c,q,s.messages)});save();input.value='';input.focus()
   pending=setTimeout(()=>{pending=null;if(!s.done)chat()},520)
   chat()
  }

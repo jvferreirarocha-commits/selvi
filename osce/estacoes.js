@@ -53,32 +53,6 @@ function setupCase(i){
  const extra=c.urgent?'Aguardar todos os laudos antes de iniciar suporte':'Dar alta sem combinar reavaliação ou sinais de alerta'
  actions={initial:[c.initial],next:[c.next],unsafe:[c.unsafe],delay:[extra],partial:[c.urgent?'Reavaliar sinais vitais enquanto organiza a equipe':'Registrar evolução e orientar sinais de alerta'],neutral:['Solicitar revisão administrativa do cadastro']}
 }
-function askCase(c,q){
- const t=norm(q), hits=new Set(), answers=[]
- const detail=c.follow.split('|'), response=detail.pop()
- if(detail.some(k=>t.includes(k)))return {tags:['other'],reply:response}
- const hit=(k,str)=>{if(!hits.has(k)){answers.push(str+'.');hits.add(k)}}
- const facts={name:'Meu nome é '+c.name,age:'Tenho '+c.age+' anos',intro:'Prazer, pode me chamar de '+c.name.split(' ')[0],empathy:'Que bom que você está me ouvindo',exam:'Pode me examinar, sim',start:c.start,kind:c.kind,other:c.other,history:c.history,allergy:'Não conheço nenhuma alergia',meds:c.history,smoke:c.history.includes('Fumei')?c.history:'Não fumo',drink:'Não costumo beber álcool',fear:'Quero entender se é algo sério',family:/pai|mãe|irmã/.test(c.history)?c.history:'Não sei de casos parecidos na família',hello:'Olá',thanks:'Agradeço a ajuda'}
- if(!/uso|tomo|medica|remedio|apliquei|bombinha|diuretico|furosemida|insulina|medicamento|losartana|analgesico|vitamina|anti.inflamatorio|ferro|paracetamol|antibiotico/.test(norm(c.history)))facts.meds='Não uso medicação contínua'
- if(c.history.includes('pressão alta')&&!/uso|tomo|diuretico|furosemida/.test(norm(c.history)))facts.meds=c.history
- for(const [key,re] of lines){
- if(!re.test(t))continue
- if(['breath','syncope','legs','lungs','digestion','bleed'].includes(key)&&!norm(c.other).split(/\W+/).some(w=>w.length>=4&&t.includes(w)))continue
- const k=({open:'kind',place:'kind',radiation:'kind',relief:'kind',effort:'kind',pleuritic:'kind',intensity:'kind',previous:'history',operation:'history',breath:'other',syncope:'other',legs:'other',lungs:'other',digestion:'other',bleed:'other'})[key]||key
- if(facts[k])hit(k,facts[k])
- }
- if(/o que voce esta sentindo|o que esta sentindo|o que te traz|o que sente|o que houve|como se sente|como e|melhor|pior|queixa|doendo|sintoma principal|trouxe|motivo/.test(t))hit('kind',c.kind)
- if(/mais algum sintoma|associad|outro sintoma|mais alguma|outros sintomas|alem disso|acompanha|vomit|enjoo|nausea|calafrio|dorme/.test(t))hit('other',c.other)
- if(/como voce esta|como esta se sentindo/.test(t))hit('kind',c.kind)
- if(/anteced|comorb|histor|gravida|gestante|gestacao|contracep|ja teve|doenca|diabet|hipertens|cirurgia|viagem/.test(t))hit('history',c.history)
- if(/remedio|medicamento|medicac|toma algo/.test(t))hit('meds',facts.meds)
- if(/ha quanto|quando iniciou|desde quando|duracao/.test(t))hit('start',c.start)
- for(const k of ['start','kind','other','history']){
- if(norm(c[k]).split(/\W+/).some(w=>w.length>=5&&!['tenho','desde','minha','estou','quando','fiquei','muito','depois','antes','todos','mesmo','ainda'].includes(w)&&t.includes(w)))hit(k,c[k])
- }
- return {tags:[...hits],reply:[...new Set(answers)].join(' ')||'Não sei responder assim. Pode reformular a pergunta?'}
-}
-
 const soundChoices={clear:'Ritmo regular e campos sem ruídos adicionais evidentes',wheeze:'Ritmo regular e sibilos expiratórios',crackles:'Ritmo regular e estertores em um ou mais campos',irregular:'Ritmo irregular e campos sem ruídos adicionais'}
 const priorities={E:'Ativar resposta de emergência',U:'Avaliar e tratar no atendimento de hoje',A:'Planejar acompanhamento ambulatorial'}
 function correctPriority(c){return c.urgent?'E':c.place==='Ambulatório'?'A':'U'}
