@@ -54,42 +54,95 @@ const linguagem=(()=>{
  const config={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}],samplingMode:'most-predictable'}
  const pair={sourceLanguage:'pt',targetLanguage:'en'}
  let translator,model,loading
+ // O evento final de um download não garante que create() já retornou uma
+ // sessão. Manter os dois estados até que o navegador libere ambos os recursos.
  async function setup(box){
   if(!box||!globalThis.LanguageModel?.availability||!globalThis.Translator?.availability)return
-  const note=box.querySelector('small'),button=box.querySelector('button')
+  const title=box.querySelector('b'),note=box.querySelector('small'),button=box.querySelector('button')
+  const steps=box.querySelector('.aiSteps')
   let available
   try{available=await Promise.all([LanguageModel.availability(config),Translator.availability(pair)])}catch{return}
   if(!box.isConnected||available.some(a=>!['available','downloadable','downloading'].includes(a)))return
-  box.hidden=false
-  button.onclick=()=>{
-   if(model||loading){stop();render();return}
-   const job=loading=new AbortController()
-   const start=(api,options,label)=>api.create({...options,signal:job.signal,monitor(m){
-    m.addEventListener('downloadprogress',e=>{
-     if(job===loading&&box.isConnected)note.textContent=label+' · '+Math.round(100*e.loaded)+'% concluído. Você pode iniciar sem esperar.'
-    })
-   }})
-   note.textContent='Preparando a IA neste dispositivo…'
-   button.textContent='Cancelar'
-   // As duas chamadas ocorrem no gesto de ativação do usuário.
-   Promise.all([start(LanguageModel,config,'Modelo'),start(Translator,pair,'Tradução')]).then(([m,tr])=>{
-    if(job!==loading||!box.isConnected){m.destroy();tr.destroy();return}
-    loading=null;model=m;translator=tr;render()
-   }).catch(()=>{
-    if(job!==loading)return
-    stop();render()
-    note.textContent='Não foi possível ativar a IA. Você pode jogar com o reconhecimento padrão.'
-   })
+  function show(state,heading,message,action){
+   box.dataset.state=state
+   steps.hidden=state!=='loading'
+   title.textContent=heading
+   note.textContent=message
+   button.textContent=action
   }
   function render(){
-   button.textContent=model?'Desativar':'Ativar IA local'
-   note.textContent=model?'IA local ativa. O navegador ajuda a entender perguntas fora do padrão, sem enviar a conversa.':
-    'Opcional. A IA do navegador ajuda a interpretar perguntas. '+(available.every(a=>a==='available')?'Os modelos já estão disponíveis.':'A instalação pode baixar vários GB. Prefira Wi-Fi.')
+   if(model)show('active','IA local ativa','O navegador ajuda a interpretar perguntas sem enviar a conversa.','Desativar')
+   else show('idle','Interpretação no dispositivo','Opcional. '+(available.every(a=>a==='available')?'Os recursos já estão disponíveis.':'A instalação pode baixar vários GB. Prefira Wi-Fi.'),'Ativar IA local')
+  }
+  function activate(){
+   const job=loading={controller:new AbortController(),resources:[]}
+   const {signal}=job.controller
+   const items=Array.from(steps.children,(el,i)=>({
+    label:el.querySelector('span'),bar:el.querySelector('progress'),
+    complete:i===0?'Pronto':'Pronta',ready:false,loaded:0,local:available[i]==='available'
+   }))
+   function fail(reason){
+    if(job!==loading)return
+    stop()
+    show('error','Modo padrão ativo',reason+' Você pode seguir sem IA ou tentar de novo.','Tentar novamente')
+   }
+   function update(){
+    const pending=items.filter(item=>!item.ready)
+    for(const item of items){
+     const {bar,label,ready,loaded,local}=item
+     const status=ready?item.complete:local||loaded===1?'Iniciando…':loaded>0?Math.floor(loaded*100)+'%':'Aguardando…'
+     if(label.textContent!==status)label.textContent=status
+     if(ready)bar.value=1
+     else if(loaded>0&&loaded<1)bar.value=loaded
+     else bar.removeAttribute('value')
+    }
+    if(!pending.length)return
+    // O prazo de inatividade só reinicia com avanço real em um dos recursos.
+    clearTimeout(job.idle)
+    const initializing=pending.every(item=>item.local||item.loaded===1)
+    job.idle=setTimeout(()=>fail(initializing?'O navegador não concluiu a ativação.':'O download ficou sem progresso.'),initializing?45000:120000)
+   }
+   async function start(api,options,item){
+    const resource=await api.create({...options,signal,monitor(m){
+     m.addEventListener('downloadprogress',({loaded})=>{
+      if(job!==loading||item.ready||!Number.isFinite(loaded)||loaded<=item.loaded)return
+      item.loaded=Math.min(1,loaded)
+      item.local=false
+      update()
+     })
+    }})
+    if(job!==loading){resource.destroy();return}
+    job.resources.push(resource)
+    item.ready=true
+    update()
+    return resource
+   }
+   show('loading','Preparando IA local','Você pode iniciar o atendimento. A preparação continua durante a consulta.','Cancelar')
+   update()
+   // As duas chamadas precisam do mesmo gesto de ativação do usuário.
+   Promise.all([start(LanguageModel,config,items[0]),start(Translator,pair,items[1])]).then(([m,tr])=>{
+    if(job!==loading)return
+    if(!box.isConnected){stop();return}
+    clearTimeout(job.idle)
+    loading=null;model=m;translator=tr
+    render()
+   }).catch(()=>fail('O navegador não conseguiu ativar a IA.'))
+  }
+  button.onclick=()=>{
+   if(model||loading){stop();render()}
+   else activate()
   }
   render()
+  box.hidden=false
  }
  function stop(){
-  loading?.abort();loading=null
+  const job=loading
+  loading=null
+  if(job){
+   clearTimeout(job.idle)
+   job.controller.abort()
+   for(const resource of job.resources)resource.destroy()
+  }
   translator?.destroy();translator=null
   model?.destroy();model=null
  }

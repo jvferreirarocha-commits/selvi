@@ -314,6 +314,23 @@ dialog.decisions{width:min(94vw,820px)}
 }
 
 .deviceAi:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 22px;padding:14px 0;border-block:1px solid var(--line);color:var(--wine)}
-.deviceAi div{flex:1 1 245px}
-.deviceAi small{margin-top:4px}
+.deviceAi [role=status]{flex:1 1 245px}
+.deviceAi small{margin-top:4px;font-size:14px}
 .deviceAi .soft{padding:11px 15px}
+.deviceAi[data-state=active] b{color:var(--green)}
+.aiSteps:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%}
+.aiSteps label{font-size:14px;display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px}
+.aiSteps span{margin-left:auto;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.aiSteps progress{display:block;width:100%;height:7px;accent-color:var(--wine);border:none;border-radius:5px;overflow:hidden;background:var(--tint)}
+.aiSteps progress::-webkit-progress-bar{background:var(--tint)}
+.aiSteps progress::-webkit-progress-value{background:var(--wine)}
+.aiSteps progress[value="1"]::-webkit-progress-value{background:var(--green)}
+.room .deviceAi:not([hidden]){gap:6px;padding:6px 0;border-top:0;margin:0;font-size:14px}
+.room .deviceAi [role=status]{flex:1}
+.room .deviceAi small,.room .deviceAi progress{display:none}
+.room .deviceAi .soft{padding:7px 11px}
+.room .aiSteps:not([hidden]){display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 10px}
+@media(max-width:520px){
+ .brief .aiSteps:not([hidden]){grid-template-columns:1fr;gap:12px}
+ .room .aiSteps label,.room .aiSteps span{font-size:13px}
+}

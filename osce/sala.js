@@ -180,12 +180,17 @@ function brief(index,route){
  portraitFor(c)
  screen('brief','Casos clínicos')
  app.innerHTML=`<div class="sheet briefing"><div class="label">${s.blind?'Sorteio · Especialidade oculta':c.specialty+' · '+c.difficulty}</div><h1>Antes de entrar</h1><p>${index?c.place+' · Atenda um adulto e defina a prioridade do atendimento.':'Você está no pronto atendimento de um hospital com equipe de intervenção disponível. Atenda um adulto que acaba de chegar.'}</p><ol><li>Converse com o paciente e escolha os exames relevantes.</li><li>Em <b>Condutas médicas</b>, confirme as decisões na ordem em que você as tomaria. Escolhas inadequadas podem descontar pontos.</li><li>Em <b>Finalizar</b>, registre seu raciocínio e envie a resposta.</li></ol><div class="notice">${ic('clock')}<div><b>${c.minutes} minutos, incluindo a conclusão</b><br>Ao zerar, o sistema envia o que estiver preenchido. Use fones para ouvir as auscultas.</div></div>
- <aside class="deviceAi" hidden><div><b>Interpretação no dispositivo</b><small role="status"></small></div><button type="button" class="soft"></button></aside>
+ <aside class="deviceAi" hidden>
+  <div role="status"><b></b><small></small></div><button type="button" class="soft"></button>
+  <div class="aiSteps" hidden>
+   <label>Modelo de IA <span></span><progress max="1" aria-label="Modelo de IA"></progress></label>
+   <label>Tradução <span></span><progress max="1" aria-label="Tradução"></progress></label>
+  </div>
+ </aside>
  ${btn('start-'+index,'Iniciar atendimento'+ic('send'),'primary')}<p class="note">Paciente fictício · Respostas do roteiro em português · Correção automática por critérios. Não insira dados pessoais.</p></div>`
  linguagem.setup($('.deviceAi'))
 }
 function start(i){
- linguagem.cancelInstall()
  const duration=cases[i].minutes*60
  setupCase(i)
  s={i,blind:s.blind,route:s.route,order:shuffledActions(),duration,end:Date.now()+duration*1000,messages:[],time:{},form:{},done:false}
@@ -193,6 +198,8 @@ function start(i){
 }
 function room(){
  const c=patient()
+ // Manter a mesma ativação e seus indicadores ao começar a consulta.
+ const ai=$('.deviceAi:not([hidden]):not([data-state="idle"])')
  if(!s.order){s.order=shuffledActions();save()}
  screen('room','Casos clínicos')
  app.innerHTML=`<section class="portrait"><figure></figure><div class="identity"><div class="label">Paciente simulado</div><h2>${c.name}</h2><p>${c.age} anos · ${c.sex}</p></div></section>
@@ -204,6 +211,7 @@ function room(){
  <form id="write"><input aria-label="Pergunta ao paciente" autocomplete="off" maxlength="350" placeholder="Pergunte ao paciente…" required><button aria-label="Enviar pergunta">${ic('send')}</button></form>
  <div class="exam"><div class="line"><div class="label">Exame físico</div><small id="nexam"></small></div><div id="tiles"></div></div></section>
  <div class="mobile">${btn('file',ic('sheet')+'Ficha')}${btn('labs',ic('lab')+'Exames')}${btn('team',ic('sheet')+'Condutas')}</div>`
+ if(ai)$('#chat').before(ai)
  const frame=$('.portrait figure')
  const photo=portraitFor(c)
  frame.append(photo)
@@ -359,6 +367,7 @@ function finalForm(){
 }
 function finish(expired){
  if(s.done)return
+ linguagem.cancelInstall()
  clearInterval(interval);cancelReply()
  s.used=elapsed();s.expired=expired;s.done=true;save();panel.close();report()
 }
