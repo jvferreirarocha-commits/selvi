@@ -5,10 +5,11 @@
 <meta name="theme-color" content="#64243e">
 <title>Fisiologia interativa · Selvi</title>
 <link rel="stylesheet" href="atlas.css">
-<link rel="stylesheet" href="fisio/lab.css?v=2">
+<link rel="stylesheet" href="fisio/lab.css?v=3">
 <script defer src="fisio/modelo.js?v=1"></script>
-<script defer src="fisio/desafios.js?v=2"></script>
-<script defer src="fisio/lab.js?v=2"></script>
+<script defer src="fisio/desafios.js?v=3"></script>
+<script defer src="fisio/cardio.js?v=3"></script>
+<script defer src="fisio/lab.js?v=3"></script>
 </head>
 <body>
 <header><div><a class="back" href="./">Menu inicial</a><img class="logo" src="logo.png" alt="Selvi"></div></header>
@@ -18,11 +19,10 @@
   <button id="progress" aria-label="Consultar progresso" aria-haspopup="dialog"></button>
  </div>
  <div id="home"></div>
- <div id="station" hidden>
-  <nav id="levels" aria-label="Temas do sistema cardiovascular"></nav>
+ <div id="station" class="graded" hidden>
+  <nav id="levels" aria-label="Módulos de Cardiologia"></nav>
   <div id="workspace">
    <aside id="desk" aria-label="Área de atividades">
-    <div class="mode"><button id="tutorial">Tutorial</button><button id="challenge">Desafio</button></div>
     <section id="practice" aria-label="Atividade atual"></section>
    </aside>
    <section id="lab" aria-label="Laboratório cardiovascular"></section>
@@ -31,7 +31,7 @@
  </div>
  <details class="refs"><summary>Modelo, gravação e referências</summary>
   <p>As curvas representam um ciclo idealizado do coração esquerdo em ritmo sinusal a 75 bpm. Os tempos, pressões e volumes são ilustrativos. As fases foram agrupadas para estudo. A vista em corte é esquemática e as partículas indicam o sentido do fluxo.</p>
-  <p>O experimento de débito usa variáveis independentes e pressão venosa central fixa de 5 mmHg. As curvas de postura são didáticas e não estimam a resposta individual. O caso é fictício. Uso educacional, sem finalidade diagnóstica.</p>
+  <p>O experimento de débito usa variáveis independentes e pressão venosa central fixa de 5 mmHg. As curvas de postura são didáticas e não estimam a resposta individual. Os pacientes e registros são fictícios. Os gráficos comparativos são ilustrações de mecanismos, sem escala clínica de diagnóstico. Uso educacional, sem finalidade diagnóstica.</p>
   <ul>
    <li><a href="https://cvphysiology.com/blood-pressure/bp002">CV Physiology · Pressão arterial e pressão de pulso</a></li>
    <li>American Heart Association · <a href="https://www.heart.org/en/health-topics/heart-failure/diagnosing-heart-failure/ejection-fraction-heart-failure-measurement">Fração de ejeção</a> e <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11067441/">hipotensão ortostática em adultos com hipertensão</a></li>
@@ -42,6 +42,18 @@
    <li>StatPearls · <a href="https://www.ncbi.nlm.nih.gov/books/NBK470455/">Débito cardíaco</a></li><li>CV Physiology · <a href="https://cvphysiology.com/blood-pressure/bp021">Resistência vascular sistêmica</a> e <a href="https://cvphysiology.com/blood-pressure/bp012">barorreceptores arteriais</a></li>
    <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8033893/">American Society of Hypertension · Hipotensão ortostática</a></li>
    <li><a href="https://physionet.org/content/ephnogram/1.0.0/">Ausculta · PhysioNet, EPHNOGRAM 1.0.0</a>. Kazemnejad, Gordany e Sameni (2021). Trecho do acervo da Selvi, <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>.</li>
+   <li><a href="https://www.msdmanuals.com/pt/profissional/doen%C3%A7as-cardiovasculares/exames-e-procedimentos-cardiovasculares/eletrocardiografia">Manual MSD · Eletrocardiografia</a></li>
+   <li><a href="https://www.msdmanuals.com/pt/profissional/doen%C3%A7as-cardiovasculares/arritmias-card%C3%ADacas-espec%C3%ADficas/bloqueio-atrioventricular">Manual MSD · Bloqueio atrioventricular</a></li>
+   <li><a href="https://cvphysiology.com/cardiac-function/cf026">CV Physiology · Pré-carga, pós-carga e contratilidade</a></li>
+   <li><a href="https://cvphysiology.com/hemodynamics/h003">CV Physiology · Resistência e equação de Poiseuille</a></li>
+   <li><a href="https://cvphysiology.com/blood-pressure/bp003">CV Physiology · Pressão de pulso</a></li>
+   <li><a href="https://cvphysiology.com/microcirculation/m011">CV Physiology · Trocas capilares</a></li>
+   <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8934951/">Cardiovascular Research · Edema e drenagem linfática</a></li>
+   <li><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11096616/">Revisão · Circulação coronariana</a></li>
+   <li><a href="https://www.ncbi.nlm.nih.gov/books/NBK606091/">NCBI Bookshelf · Princípio de Fick</a></li>
+   <li><a href="https://www.escardio.org/communities/councils/cardiology-practice/scientific-documents-and-publications/ejournal/volume-16/The-correlation-between-echocardiographic-findings-in-mitral-valve-disease-and-in-vivo-anatomy/">Sociedade Europeia de Cardiologia · Equação de Bernoulli</a></li>
+   <li><a href="https://www.msdmanuals.com/professional/multimedia/table/etiology-of-murmurs-by-timing">Manual MSD · Sopros e ciclo cardíaco</a></li>
+   <li><a href="https://www.msdmanuals.com/pt/profissional/medicina-de-cuidados-cr%C3%ADticos/choque-e-reanima%C3%A7%C3%A3o-vol%C3%AAmica/choque">Manual MSD · Choque</a></li>
   </ul>
  </details>
 </main><dialog id="modal" aria-labelledby="modalTitle"></dialog>
