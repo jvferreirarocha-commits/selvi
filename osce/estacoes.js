@@ -2,13 +2,14 @@ const original={physical,tests,actions}
 const groups=['Cardiologia','Pneumologia','Neurologia','Endocrinologia','Gastroenterologia','Cirurgia geral','Urologia','Ginecologia e obstetrícia','Reumatologia','Clínica médica']
 const digits=n=>String(n).padStart(2,'0')
 Object.assign(cases[0],{title:'Dor no peito',place:'Pronto atendimento',name:'Carlos Henrique',age:54,sex:'Masculino',photo:'osce/carlos.webp',opening:'Oi… estou com uma dor muito forte no peito. Estou ficando preocupado.'})
-scripts.forEach((row,i)=>{
+;[...scripts,...novos.map(n=>n.row)].forEach((row,i)=>{
+ const item=novos[i-scripts.length]
  const [meta,title,start,kind,other,history,vitals,inspection,focus,first,second,dx,diff,initial,next,unsafe]=row.split('|')
  const [img,a,b,age,mode]=meta.split(' '), level=+mode[0], environment=mode[1]
- cases.push({follow:followUps[i],id:'p'+digits(i+2),title,name:a+' '+b,age,sex:img[0]==='m'?'Masculino':'Feminino',photo:'osce/fotos/'+img+'.webp',
- specialty:groups[Math.floor(i/5)],difficulty:['','Iniciante','Intermediário','Avançado'][level],minutes:10,
+ cases.push({context:item?.context,follow:item?.follow??followUps[i],id:'p'+digits(i+2),title,name:a+' '+b,age,sex:img[0]==='m'?'Masculino':'Feminino',photo:'osce/fotos/'+(item?'p'+(i+2):img)+'.webp',
+ specialty:item?.group??groups[Math.floor(i/5)],difficulty:['','Iniciante','Intermediário','Avançado'][level],minutes:10,
  place:({E:'Emergência',U:'Pronto atendimento',A:'Ambulatório'})[environment],urgent:environment==='E',
- opening:'Olá… vim por causa disso. '+kind+'.',start,kind,other,history,vitals,inspection,focus,first,second,dx,diff,initial,next,unsafe,url:readings[i]})
+ opening:['Oi, eu precisava de ajuda. ','Olá… ','Bom dia. ','Oi, vim porque estou preocupad'+(img[0]==='f'?'a':'o')+'. '][i%4]+kind+'.',start,kind,other,history,vitals,inspection,focus,first,second,dx,diff,initial,next,unsafe,url:item?.url??readings[i]})
 })
 const mix=items=>items.map(x=>[Math.random(),x]).sort((a,b)=>a[0]-b[0]).map(pair=>pair[1])
 const patient=()=>cases[s.i]
@@ -33,7 +34,7 @@ function setupCase(i){
  neuro:['Neurológico','person',c.specialty==='Neurologia'||i===47?c.inspection+'. '+c.focus:'Responde às perguntas e compreende comandos.'],
  skin:['Pele','point',[49,50,16,40,20].includes(i)?c.inspection:'Sem cianose central evidente.']
  }
- const parse=v=>{const [name,value]=v.split(':');return [name,'Resultado simulado','Achados|'+value]}
+ const parse=v=>{const [name,...tail]=v.split(':');const value=tail.join(':');return [name,'Resultado simulado','Achados|'+value]}
  const options={first:parse(c.first),second:parse(c.second),coag:['Coagulograma','Plasma','INR|1,05;TTPa|30 s'],sodium:['Sódio sérico','Soro','Sódio|'+(i===29?134:138)+' mmol/L'],platelet:['Contagem de plaquetas','Sangue','Plaquetas|'+(i===37?'138.000':'249.000')+'/mm³'],calcium:['Cálcio total','Soro','Cálcio|9,3 mg/dL']}
  const adjuncts=[
  ['Cloro','Cloro sérico','Cloro|102 mmol/L'],
@@ -47,8 +48,11 @@ function setupCase(i){
  const chosen=byGroup[groups.indexOf(c.specialty)]
  for(const idx of chosen){
   const [,title,result]=adjuncts[idx]
-  if(![c.first,c.second].some(x=>x.startsWith(title+':')))options['alt'+idx]=[title,'Resultado simulado',result]
+  if(![c.first,c.second].some(x=>x.startsWith(title+':')||idx===1&&/creatinina|função renal|avaliação renal/i.test(x)||idx===2&&/TSH/i.test(x)))options['alt'+idx]=[title,'Resultado simulado',result]
  }
+ if(/\bs[oó]dio\b|\bna\+? \d/i.test(c.first+c.second))delete options.sodium
+ if(/plaquetas/i.test(c.first+c.second))delete options.platelet
+ if(c.id==='p40')options.mri=['Ressonância da pelve','Planejamento especializado · imagem complementar','Achados|Lesão ovariana com conteúdo hemático, compatível com endometrioma.']
  tests=Object.fromEntries(mix(Object.entries(options)))
  const extra=c.urgent?'Aguardar todos os laudos antes de iniciar suporte':'Dar alta sem combinar reavaliação ou sinais de alerta'
  actions={initial:[c.initial],next:[c.next],unsafe:[c.unsafe],delay:[extra],partial:[c.urgent?'Reavaliar sinais vitais enquanto organiza a equipe':'Registrar evolução e orientar sinais de alerta'],neutral:['Solicitar revisão administrativa do cadastro']}
@@ -67,7 +71,13 @@ function diagnosis(answer,dx){
  const a=' '+norm(answer).replace(/\W+/g,' ').trim()+' '
  const variants=dx.split('/').map(d=>norm(d).replace(/\W+/g,' '))
  if(variants.includes(a.trim()))return true
- return !/\b(nao|descarto|improvavel|excluido|excluida|sem)\b/.test(a)&&variants.some(d=>a.includes(' '+d+' '))
+ return variants.some(d=>{
+  const at=a.indexOf(' '+d+' ')
+  if(at<0)return false
+  const before=a.slice(0,at).split(/\b(?:mas|porem)\b/).pop()
+  const after=a.slice(at+d.length+2)
+  return !/\b(?:nao|descarto|improvavel|excluid[oa]|afasto|sem|ausencia de|descartad[oa])\b/.test(before)&&!/^(?:esta |foi |e )?(?:excluid[oa]|improvavel|descartad[oa])\b/.test(after)
+ })
 }
 function scoreCase(s){
  const c=cases[s.i], f=s.form, grouped=[],log=[],alerts=[]
@@ -78,8 +88,8 @@ function scoreCase(s){
   g.max+=max;g.points+=earned;g.rows.push({max,ok:!!ok,earned,text,note,evidence})
  }
  function asked(n,keys,text){
-  const m=s.messages.find(m=>m.tags.some(k=>keys.split(' ').includes(k)))
-  add(n,m,text,'',m?.q)
+  const evidence=evidenceFor(s.messages,keys)
+  add(n,evidence,text,'',evidence)
  }
  area('Comunicação')
  asked(4,'intro','Apresentar-se e explicar seu papel')
@@ -136,5 +146,5 @@ function discussion(c){
  <p><b>Investigação.</b> ${c.first}. ${c.second}.</p>
  <p><b>Prioridades.</b> ${c.initial}. ${c.next}.</p>
  <p><b>Compare com</b> ${c.diff.toLowerCase()}. Que achado acima mais favorece a hipótese principal?</p>
- <a href="${c.url}" target="_blank" rel="noopener">${c.url.includes('gov.br')?'Ministério da Saúde':'Manual MSD'} · consultar referência ↗</a>`
+ <a href="${c.url}" target="_blank" rel="noopener">Consultar referência clínica ↗</a>`
 }

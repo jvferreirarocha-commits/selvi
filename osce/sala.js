@@ -20,10 +20,9 @@ const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replac
 const stamp=n=>[Math.floor(n/60),n%60].map(x=>String(x).padStart(2,'0')).join(':')
 const btn=(action,label,cls='')=>'<button type="button" class="'+cls+'" data-act="'+action+'">'+label+'</button>'
 const clock='<span class="clock">'+ic('clock')+'<time></time></span>'
-let s,interval,pending,controller
+let s,interval,pending
 function cancelReply(){
  clearTimeout(pending);pending=null
- controller?.abort();controller=null
 }
 try{s=JSON.parse(sessionStorage.getItem(key))}catch{}
 if(s){
@@ -105,8 +104,8 @@ function lobby(){
  $('#blind').onclick=e=>{e.preventDefault();history.replaceState(null,'','#sorteio');blindDraw()}
 }
 function sources(){return `<details class="sources"><summary>Sobre a simulação e os materiais</summary>
-<p>Uso educacional. Estações fictícias em teste, sem validação docente. O navegador interpreta a pergunta e seleciona falas do roteiro do paciente. Em dispositivos compatíveis, a IA local opcional pode ajudar com outras formas de perguntar. A conversa fica nesta aba e a nota segue os critérios da estação. A nota não certifica competência clínica. Use apenas dados fictícios. Retratos gerados por IA. Os resultados e as opções são recortes didáticos. A ordem do guia não é uma sequência clínica obrigatória.</p>
-<p>Os sinais são de registros independentes e não pertencem ao personagem. Laboratório e sinais vitais simulados. O tempo dos exames foi abreviado.</p>
+<p>Uso educacional. Estações fictícias em teste, sem validação docente. Uma fala pode contar para mais de um critério, sem acumular pontos por repetição. O navegador interpreta a pergunta e seleciona falas do roteiro do paciente. A conversa fica nesta aba e a nota segue os critérios da estação. A nota não certifica competência clínica. Use apenas dados fictícios. Retratos fictícios gerados por IA. Os resultados e as opções são recortes didáticos. A ordem do guia não é uma sequência clínica obrigatória.</p>
+<p>Os sinais são de registros independentes e não pertencem ao personagem. Laboratório e sinais vitais simulados. O tempo dos exames foi abreviado. Imagens clínicas são referências de outros pacientes. As simulações de ultrassom podem vir acompanhadas de vídeos de outros pacientes do The POCUS Atlas, com licença CC BY-NC 4.0 para fins não comerciais. Consulte os créditos em cada exame.</p>
 <p>ECG · Wagner et al., <a href="https://physionet.org/content/ptb-xl/1.0.3/">PTB-XL 1.0.3</a>, registro 08075, PhysioNet. Trechos traçados pela Selvi. Pulmões · M. Fraiwan (2020), <a href="https://data.mendeley.com/datasets/jwyy9np4gv/1">Mendeley Data</a>, amostras B_P12, 30, 31, 32, 37, 49, 50, 51, 59, 60, 68, 73, 75, 86, 87, 89, 92, 94, 96, 98, 108 e 110. Ambos sob <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>.</p>
 <p>Coração · Kazemnejad, Gordany e Sameni (2021), <a href="https://physionet.org/content/ephnogram/1.0.0/">EPHNOGRAM 1.0.0</a>, ECGPCG0001, ECGPCG0010 e ECGPCG0011, PhysioNet, <a href="https://opendatacommons.org/licenses/by/1-0/">ODC-By 1.0</a>. Áudios recortados, filtrados, normalizados e convertidos.</p></details>`}
 // Keep the selection with the attempt, including while the briefing is open.
@@ -179,17 +178,8 @@ function brief(index,route){
  const c=cases[index]
  portraitFor(c)
  screen('brief','Casos clínicos')
- app.innerHTML=`<div class="sheet briefing"><div class="label">${s.blind?'Sorteio · Especialidade oculta':c.specialty+' · '+c.difficulty}</div><h1>Antes de entrar</h1><p>${index?c.place+' · Atenda um adulto e defina a prioridade do atendimento.':'Você está no pronto atendimento de um hospital com equipe de intervenção disponível. Atenda um adulto que acaba de chegar.'}</p><ol><li>Converse com o paciente e escolha os exames relevantes.</li><li>Em <b>Condutas médicas</b>, confirme as decisões na ordem em que você as tomaria. Escolhas inadequadas podem descontar pontos.</li><li>Em <b>Finalizar</b>, registre seu raciocínio e envie a resposta.</li></ol><div class="notice">${ic('clock')}<div><b>${c.minutes} minutos, incluindo a conclusão</b><br>Ao zerar, o sistema envia o que estiver preenchido. Use fones para ouvir as auscultas.</div></div>
- <aside class="deviceAi" hidden>
-  <div role="status"><b></b><small></small></div><button type="button" class="soft"></button>
-  <button type="button" class="soft aiRetry" hidden>Tentar novamente</button>
-  <div class="aiSteps" hidden>
-   <label>Modelo de IA <span></span><progress max="1" aria-label="Modelo de IA"></progress></label>
-   <label>Tradução <span></span><progress max="1" aria-label="Tradução"></progress></label>
-  </div>
- </aside>
+ app.innerHTML=`<div class="sheet briefing"><div class="label">${s.blind?'Sorteio · Especialidade oculta':c.specialty+' · Estação '+digits(index+1)+' · '+c.difficulty}</div><h1>Antes de entrar</h1><p>${index?c.place+' · Atenda um adulto e defina a prioridade do atendimento.':'Você está no pronto atendimento de um hospital com equipe de intervenção disponível. Atenda um adulto que acaba de chegar.'}</p><ol><li>Converse com o paciente e escolha os exames relevantes.</li><li>Em <b>Condutas médicas</b>, confirme as decisões na ordem em que você as tomaria. Escolhas inadequadas podem descontar pontos.</li><li>Em <b>Finalizar</b>, registre seu raciocínio e envie a resposta.</li></ol><div class="notice">${ic('clock')}<div><b>${c.minutes} minutos, incluindo a conclusão</b><br>Ao zerar, o sistema envia o que estiver preenchido. Use fones para ouvir as auscultas.</div></div>
  ${btn('start-'+index,'Iniciar atendimento'+ic('send'),'primary')}<p class="note">Paciente fictício · Respostas do roteiro em português · Correção automática por critérios. Não insira dados pessoais.</p></div>`
- linguagem.setup($('.deviceAi'))
 }
 function start(i){
  const duration=cases[i].minutes*60
@@ -199,8 +189,6 @@ function start(i){
 }
 function room(){
  const c=patient()
- // Manter a mesma ativação e seus indicadores ao começar a consulta.
- const ai=$('.deviceAi:is([data-state="loading"],[data-state="active"],[data-state="stalled"],[data-state="error"])')
  if(!s.order){s.order=shuffledActions();save()}
  screen('room','Casos clínicos')
  app.innerHTML=`<section class="portrait"><figure></figure><div class="identity"><div class="label">Paciente simulado</div><h2>${c.name}</h2><p>${c.age} anos · ${c.sex}</p></div></section>
@@ -212,7 +200,6 @@ function room(){
  <form id="write"><input aria-label="Pergunta ao paciente" autocomplete="off" maxlength="350" placeholder="Pergunte ao paciente…" required><button aria-label="Enviar pergunta">${ic('send')}</button></form>
  <div class="exam"><div class="line"><div class="label">Exame físico</div><small id="nexam"></small></div><div id="tiles"></div></div></section>
  <div class="mobile">${btn('file',ic('sheet')+'Ficha')}${btn('labs',ic('lab')+'Exames')}${btn('team',ic('sheet')+'Condutas')}</div>`
- if(ai)$('#chat').before(ai)
  const frame=$('.portrait figure')
  const photo=portraitFor(c)
  frame.append(photo)
@@ -223,34 +210,16 @@ function room(){
   const input=$('#write input'),q=input.value.trim()
   if(!q)return
   cancelReply()
-  const attempt=s,misses=[]
-  const message={q,at:elapsed(),...patientAnswer(c,q,s.messages,misses)}
+  const attempt=s
+  const message={q,at:elapsed(),...patientAnswer(c,q,s.messages)}
   s.messages.push(message);save();input.value='';input.focus()
   const reveal=()=>{
    if(attempt!==s||!inConsultation()||s.messages.at(-1)!==message)return
    cancelReply();chat()
   }
-  // Registrar a resposta padrão antes de tentar a IA. Pular, enviar outra
-  // mensagem ou esgotar o tempo nunca altera uma nota já fechada.
-  const assisted=linguagem.enabled&&misses.length>0
-  pending=setTimeout(reveal,assisted?3500:520)
+  pending=setTimeout(reveal,440)
   chat()
-  if(assisted){
-   controller=new AbortController()
-   const {signal}=controller
-   linguagem.interpret(misses[0],signal).then(question=>{
-    if(signal.aborted||s!==attempt||!inConsultation()||!left())return
-    if(question){
-     const answer=patientAnswer(c,question,s.messages.slice(0,-1))
-     if(answer.tags.length&&!message.reply.includes(answer.reply)){
-      message.reply=message.tags.length?message.reply+' '+answer.reply:answer.reply
-      message.tags=[...new Set([...message.tags,...answer.tags])]
-      save()
-     }
-    }
-    reveal()
-   }).catch(reveal)
-  }
+
  }
  clearInterval(interval);interval=setInterval(tick,300);tick()
 }
@@ -267,14 +236,14 @@ function chat(){
  log.scrollTop=log.scrollHeight
 }
 function pop(title,html,wide=false){
- panel.querySelectorAll('audio').forEach(a=>a.pause())
+ panel.querySelectorAll('audio,video').forEach(a=>a.pause())
  panel.className=wide?'wide':''
  panel.setAttribute('aria-label',title)
  panel.innerHTML=`<div class="line cap"><h2>${title}</h2>${clock}<button aria-label="Fechar" data-act="close">${ic('close')}</button></div><div class="content">${html}</div>`
  if(!panel.open)panel.showModal()
  panel.scrollTop=0;tick()
 }
-panel.onclose=()=>{panel.querySelectorAll('audio').forEach(a=>a.pause());panel.innerHTML=''}
+panel.onclose=()=>{panel.querySelectorAll('audio,video').forEach(a=>a.pause());panel.innerHTML=''}
 const rows=str=>'<dl class="rows">'+str.split(';').map(v=>{const [a,b]=v.split('|');return '<div><dt>'+a+'</dt><dd>'+b+'</dd></div>'}).join('')+'</dl>'
 function examine(id){
  const [label,icon,txt,clips]=physical[id]
@@ -283,11 +252,12 @@ function examine(id){
  panel.querySelectorAll('audio').forEach(a=>a.onplaying=()=>{mark('listen'+a.dataset.clip);panel.querySelectorAll('audio').forEach(b=>{if(a!==b)b.pause()})})
 }
 function labs(){
- pop('Solicitar exames','<p>Selecione um exame para solicitar ou abrir o resultado. Os tempos de processamento são simulados.</p>'+Object.entries(tests).map(([k,[name,desc]])=>btn('test-'+k,'<span>'+name+'<small>'+desc+'</small></span>'+(has(k)?'Abrir ↗':'＋'),'row')).join(''))
+ pop('Solicitar exames','<p>Selecione um exame para solicitar ou abrir o resultado. Os tempos de processamento são simulados.</p>'+Object.entries(tests).map(([k,[name,desc]])=>btn('test-'+k,'<span>'+name+'<small>'+(visualExam(name)||desc)+'</small></span>'+(has(k)?'Abrir ↗':'＋'),'row')).join(''))
 }
 function test(id){
  mark(id);refresh()
  const [name,desc,values]=tests[id]
+ if(visualExam(name))return openViewer(id,name,values)
  pop(name,'<div class="label">'+desc+'</div>'+(id==='ecg'?`<div class="trace" tabindex="0"><canvas width="2700" height="1440" role="img" aria-label="ECG de doze derivações e tira de ritmo DII"></canvas></div><div class="line"><small>25 mm/s · 10 mm/mV · 500 Hz</small>${btn('zoom','Ampliar','soft')}</div><p id="fail"></p>`:rows(values))+'<p class="note">Solicitado em '+stamp(s.time[id])+' de atendimento · '+(id==='ecg'?'Registro clínico didático':'Resultado fictício')+'</p><div class="line">'+btn('labs','Outros exames','soft')+btn('close','Voltar à consulta','primary')+'</div>',id==='ecg')
  if(id==='ecg')ecg($('canvas'))
 }
@@ -368,12 +338,12 @@ function finalForm(){
 }
 function finish(expired){
  if(s.done)return
- linguagem.cancelInstall()
  clearInterval(interval);cancelReply()
  s.used=elapsed();s.expired=expired;s.done=true;save();panel.close();report()
 }
 function report(){
  screen('report','Casos clínicos')
+ const studyImages=Object.entries(tests).filter(([k,[name]])=>k!=='ecg'&&visualExam(name)).map(([k,[name]])=>btn('review-'+k,'Rever · '+name+' ↗','soft reopen')).join('')
  const {score,grouped,alerts,log,penalty,deducted}=s.i?scoreCase(s):grade(s)
  const best=grouped.filter(g=>g.points<g.max).sort((a,b)=>a.points/a.max-b.points/b.max)[0]
  app.innerHTML=`<div class="label">${patient().specialty} · Estação ${digits(s.i+1)} · ${s.expired?'Tempo esgotado':'Atendimento concluído'} · ${stamp(s.used)}</div>
@@ -389,17 +359,16 @@ function report(){
  <p><b>Prioridade.</b> Acionar a equipe, monitorizar e obter ECG prontamente. Com esse traçado e o quadro clínico, ativar hemodinâmica para angioplastia primária sem esperar nova troponina. Considerar derivações direitas para avaliar o ventrículo direito.</p>
  <p><b>Diferencial.</b> Dissecção aórtica merece atenção pela gravidade. Ausência de dor em rasgo ou assimetria de pulsos não a exclui. As gravações ilustram bulhas regulares e respiração sem ruídos adventícios evidentes.</p>
  <a href="trilhas.html?r=3&n=20">Revisar o caminho do sangue ↗</a>
- <p class="note"><a href="https://academic.oup.com/ehjacc/article/13/1/55/7280662">Diretriz ESC sobre síndromes coronarianas agudas</a> · <a href="https://linhasdecuidado.saude.gov.br/portal/infarto-agudo-do-miocardio/unidade-de-pronto-atendimento/acolhimento-triagem/">Ministério da Saúde</a></p>`}</section></div>
+ <p class="note"><a href="https://academic.oup.com/ehjacc/article/13/1/55/7280662">Diretriz ESC sobre síndromes coronarianas agudas</a> · <a href="https://linhasdecuidado.saude.gov.br/portal/infarto-agudo-do-miocardio/unidade-de-pronto-atendimento/acolhimento-triagem/">Ministério da Saúde</a></p>`}${studyImages}</section></div>
  ${timeline(log,penalty,deducted)}<details class="sources"><summary>Minha resposta e conversa</summary>${['dx',...(s.i?[]:['trace']),'sounds','reason','diff','priority','plan'].map(k=>'<p>'+esc((s.i?{sounds:soundChoices,priority:priorities}:answers)[k]?.[s.form[k]]||s.form[k]||'—')+'</p>').join('')}${s.messages.map(m=>'<p><b>'+esc(m.q)+'</b><br>'+esc(m.reply)+'</p>').join('')}</details>
  <div class="line end">${btn('exit','Casos clínicos','soft')}${btn('again','Refazer estação','soft')}${btn('next','Próximo caso'+ic('send'),'primary')}</div>${sources()}`
 }
 function stopAttempt(){
- linguagem.cancelInstall()
  clearInterval(interval);cancelReply()
  if(panel.open)panel.close()
 }
 function exit(){
- stopAttempt();linguagem.stop();s=null;save();history.replaceState(null,'',location.pathname);lobby()
+ stopAttempt();s=null;save();history.replaceState(null,'',location.pathname);lobby()
 }
 $('.back').onclick=e=>{
  if(!s&&app.className==='lobby')return
@@ -423,7 +392,8 @@ document.addEventListener('click',e=>{
  case 'pick':pick(k);break
  case 'act':if(s.order.includes(k)&&!has(k)){mark(k);team(k)}break
  case 'labs':labs();break
- case 'test':test(k);break
+ case 'test':if(inConsultation())test(k);break
+ case 'review':if(s?.done&&tests[k])openViewer(k,tests[k][0],tests[k][2],true);break
  case 'file':pop('Ficha do paciente',`<div class="person"><img src="${patient().photo}" alt=""><h3>${patient().name}<br>${patient().age} anos · ${patient().sex}</h3></div>`+$('.record dl').outerHTML+btn('close','Voltar','soft full'));break
  case 'zoom':b.textContent=$('.trace').classList.toggle('zoom')?'Ajustar':'Ampliar';break
  case 'final':finalForm();break
@@ -435,7 +405,12 @@ document.addEventListener('click',e=>{
  }
 })
 window.addEventListener('pageshow',tick)
-if(s?.done)report()
+const launch=/^#estacao-(\d{1,2})$/.exec(location.hash)
+if(launch&&cases[+launch[1]-1]&&!inConsultation()){
+ history.replaceState(null,'',location.pathname+location.search)
+ brief(+launch[1]-1,caseRoute('ordered'))
+}
+else if(s?.done)report()
 else if(s?.waiting)brief(s.i,s.route)
 else if(s)room()
 else if(location.hash==='#fisiologia'){
@@ -452,7 +427,7 @@ function guide(i){
  ['Ficha','Leia a ficha','À direita da foto, confira onde o paciente está, o motivo da consulta e como chegou. A ficha é o ponto de partida. Use a conversa para descobrir o restante.','Ao iniciar esta estação, você tem 10 minutos para atender e enviar sua resposta. Use Pular caso para trocar de paciente sem nota, após confirmar. Na tela de resultado, Próximo caso mantém o modo escolhido.'],
  ['Conversa','Converse com o paciente','Diga seu nome, explique seu papel e peça autorização antes de examinar. Use a seta para enviar. Você pode reunir mais de uma pergunta na mesma mensagem.','Experimente “Como você se sente? Quando isso começou?”. Cada assunto reconhecido conta uma vez na correção. Se o paciente não entender, tente outras palavras.'],
  ['Exame físico','Examine o paciente','Peça autorização pelo chat. Nos quadrados abaixo da conversa, toque em uma avaliação para ver o achado ou ouvir uma ausculta.','Use fones e ouça cada campo disponível. No fim, você vai interpretar o que ouviu.'],
- ['Exames','Solicite e interprete','Abra Solicitar exames e escolha um exame. Volte à lista para rever os resultados. Quando houver eletrocardiograma, toque em Ampliar para observar o traçado.','O momento do pedido também pode valer pontos. Você pode alternar entre conversa, exames e condutas.'],
+ ['Exames','Solicite e interprete','Abra Solicitar exames e escolha um exame. Volte à lista para rever os resultados. Observe a imagem antes de abrir o laudo. Nos exames em movimento, pause e arraste a barra para rever cada detalhe. Amplie o traçado do ECG.','O momento do pedido também pode valer pontos. Você pode alternar entre conversa, exames e condutas.'],
  ['Condutas','Decida o que fazer','Em Condutas médicas, escolha uma ação, leia a confirmação e toque em Confirmar ou Voltar. Você pode tomar outras decisões ao longo da consulta.','A confirmação é definitiva. A ordem e o horário ficam registrados. Uma escolha pode render crédito total, parcial, zero ou desconto.'],
  ['Finalização','Explique seu raciocínio','Toque em Finalizar para abrir o formulário. Registre a hipótese, interprete os exames e as auscultas, justifique sua conclusão e considere outro diagnóstico. Indique o próximo passo e a conduta inicial.','O tempo continua correndo. Você pode voltar à consulta antes de tocar em Enviar e finalizar. Ao zerar, o jogo corrige o que ficou salvo.'],
  ['Pontuação','Entenda sua nota','A Selvi soma seis áreas. A correção mostra os itens cumpridos, o que faltou e o horário das decisões. A avaliação automática usa as ações e os termos reconhecidos nas respostas.','Em Prioridades e conduta, são até 11 pontos pelas decisões e 4 pelo plano final. Exemplo: 9 + 4 − 2 de penalidade = 11/15. O desconto só afeta essa área, que nunca fica negativa.']

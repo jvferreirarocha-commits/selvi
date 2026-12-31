@@ -313,44 +313,44 @@ dialog.decisions{width:min(94vw,820px)}
  .consultHead button{padding-inline:10px}
 }
 
-.deviceAi:not([hidden]){display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 22px;padding:14px 0;border-block:1px solid var(--line);color:var(--wine)}
-.deviceAi [role=status]{flex:1 1 245px}
-.deviceAi small{margin-top:4px;font-size:14px}
-.deviceAi .soft{padding:11px 15px}
-.deviceAi[data-state=active] b{color:var(--green)}
-.aiSteps:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%}
-.aiSteps label{font-size:14px;display:flex;align-items:center;flex-wrap:wrap;gap:5px 8px}
-.aiSteps span{margin-left:auto;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
-.aiSteps progress{display:block;width:100%;height:7px;accent-color:var(--wine);border:none;border-radius:5px;overflow:hidden;background:var(--tint)}
-.aiSteps progress::-webkit-progress-bar{background:var(--tint)}
-.aiSteps progress::-webkit-progress-value{background:var(--wine)}
-.aiSteps progress[value="1"]::-webkit-progress-value{background:var(--green)}
-.room .deviceAi:not([hidden]){gap:6px;padding:6px 0;border-top:0;margin:0;font-size:14px}
-.room .deviceAi [role=status]{flex:1}
-.room .deviceAi small,.room .deviceAi progress{display:none}
-.room .deviceAi .soft{padding:7px 11px}
-.room .aiSteps:not([hidden]){display:flex;justify-content:space-between;flex-wrap:wrap;gap:3px 10px}
-@media(max-width:520px){
- .brief .aiSteps:not([hidden]){grid-template-columns:1fr;gap:12px}
- .room .aiSteps label,.room .aiSteps span{font-size:13px}
+/* Exames e revisão */
+.viewGrid{display:grid;grid-template-columns:minmax(0,2.15fr) minmax(240px,1fr);gap:clamp(15px,2.1vw,30px);align-items:start}
+.monitor{border-radius:17px;overflow:hidden;background:#211e23;color:#f8f3ef;min-width:0}
+.viewTop,.viewBottom,.transport,.viewBottom label{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.viewTop,.viewBottom,.transport{font-size:13px;padding:10px 16px}
+.viewTop{font-weight:600}
+.monitor button{color:white;border:1px solid #ffffff47;border-radius:26px;padding:8px 14px;font-size:13px}
+.monitor button:hover{background:#ffffff1a}
+.viewScroll{height:clamp(220px,min(49dvh,42vw),460px);overflow:auto;background:#000;overscroll-behavior:contain}
+.viewScroll img,.viewScroll canvas{display:block;width:100%;height:100%;object-fit:contain}
+.viewScroll.magnified>*{width:210%;height:210%;max-width:none}
+.viewBottom{font-size:12px;color:#e3d7dc;flex-wrap:wrap}
+.monitor input[type=range]{accent-color:#ffc4d9;width:90px;height:26px;cursor:pointer;background:none;padding:0;margin:0;border:0}
+.transport{border-bottom:1px solid #ffffff1c}
+.transport input[type=range]{flex:1;min-width:40px}
+.transport output{font-variant-numeric:tabular-nums;min-width:38px}
+.reader{padding-top:6px}
+.reader h3{margin:6px 0 10px;color:var(--wine)}
+.reader p{font-size:15px;margin:0 0 15px}
+.reader details{border-top:1px solid var(--line);padding:13px 0}
+.reader details small,.reader details p{margin:8px 0 0}
+.reader summary{font-size:15px;color:var(--wine);cursor:pointer;font-weight:600}
+.reader video{background:black;width:100%;border-radius:10px;display:block;margin-top:12px;max-height:50dvh}
+.reader .readReport{padding:12px 15px;background:var(--tint);border:none;border-radius:12px;margin:0 0 14px}
+.viewExit{margin-top:16px;flex-wrap:wrap}
+.review .reopen{display:flex;margin:10px 0 0;white-space:normal;text-align:left;line-height:1.35}
+@media(max-width:805px){
+ .viewGrid{grid-template-columns:1fr}
+ .viewScroll{height:clamp(187px,min(57vw,45dvh),440px)}
+ .viewGrid .reader{padding-top:0}
+ .reader p,.reader summary{font-size:14px}
+ .reader h3{font-size:23px}
+ .viewTop,.viewBottom,.transport{padding:8px 10px;font-size:12px}
+ .viewBottom label{gap:5px}
+ .viewBottom input[type=range]{width:72px}
+ .viewExit button{font-size:13px;padding:12px}
+ dialog.wide .cap h2{font-size:19px}
+ .viewScroll.magnified>*{width:265%;height:265%}
 }
-
-#aiConsent{padding:clamp(20px,5vw,32px);width:min(92vw,510px);font-size:16px}
-#aiConsent h2{margin:8px 0 12px;font-size:clamp(28px,5vw,36px);line-height:1.1}
-#aiConsent p{margin:10px 0 14px}
-#aiConsent dl{display:grid;gap:9px;border-block:1px solid var(--line);margin:16px 0;padding:14px 0;font-size:14px}
-#aiConsent dl div,.aiActions{display:flex;align-items:center;justify-content:space-between;gap:12px}
-#aiConsent dt{margin:0;font-size:14px;font-weight:600;color:var(--wine)}
-#aiConsent dd{margin:0;text-align:right;font-size:14px}
-#aiConsent details{font-size:14px}
-#aiConsent code{overflow-wrap:anywhere}
-#aiConsent .aiIssue{border-radius:12px;padding:12px;background:var(--tint);font-size:14px;color:var(--wine)}
-.aiActions{margin-top:22px;justify-content:flex-end;flex-wrap:wrap}
-.aiActions button{min-height:44px}
-.room .deviceAi[data-state="error"] small{display:block;font-size:13px}
-.room .deviceAi[data-state="stalled"] [role=status]{flex-basis:100%}
-@media(max-width:470px){
- .aiActions{gap:8px}
- .aiActions button{flex:1 1 100%}
- .room .deviceAi[data-state="error"] [role=status]{flex-basis:100%}
-}
+dialog.wide:has(.viewGrid) .viewTop button{flex-shrink:0}
+.report~dialog .clock{display:none}

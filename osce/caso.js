@@ -147,8 +147,8 @@ function grade(s){
   group.points+=ok?max:0;group.max+=max
  }
  function seen(n,key,title){
-  const msg=s.messages.find(m=>m.tags.includes(key))
-  add(n,msg,title,msg?.q)
+  const evidence=evidenceFor(s.messages,key)
+  add(n,evidence,title,evidence)
  }
  const f=s.form,dx=norm(f.dx||''),arg=norm(f.reason||''),plan=norm(f.plan||''),diff=norm(f.diff||'')
  const positive=(str,re)=>str.split(/[,.;!?]|\bmas\b/).some(t=>re.test(t)&&!/(^| )(nao|nego|descarto|ausencia de|improvavel|sem evidencia|afasto)\b/.test(t))
@@ -160,7 +160,7 @@ function grade(s){
  seen(3,'empathy','Acolher a preocupação ou explicar o que fará')
  seen(3,'exam','Pedir autorização para examinar')
  area('Anamnese')
- for(const [k,t] of Object.entries({start:'Início e duração',effort:'Atividade no início',kind:'Característica da dor',radiation:'Irradiação',relief:'Efeito do repouso ou persistência',other:'Sintomas associados, como sudorese e náusea',history:'Doenças prévias',smoke:'Tabagismo',meds:'Remédios em uso',allergy:'Alergias'}))seen(2,k,t)
+ for(const [k,t] of Object.entries({start:'Início e duração',effort:'Atividade no início',kind:'Característica da dor',radiation:'Irradiação',relief:'Efeito do repouso ou persistência',other:'Sintomas associados, como sudorese e náusea',history:'Antecedentes e contexto',smoke:'Tabagismo',meds:'Remédios em uso',allergy:'Alergias'}))seen(2,k,t)
  area('Avaliação inicial')
  add(5,has('vital'),'Verificar sinais vitais')
  add(3,has('pulse'),'Avaliar pulsos e perfusão')

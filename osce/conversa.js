@@ -85,7 +85,7 @@ const scenes={
 
 function cleanQuestion(raw){
  const fixes={vc:'voce',vce:'voce',sr:'senhor',sra:'senhora',q:'que',oq:'o que',oque:'o que',quew:'que',ta:'esta',tava:'estava',pra:'para',qto:'quanto',qnt:'quanto',qnto:'quanto',qdo:'quando',qd:'quando',dps:'depois',tb:'tambem',tbm:'tambem',alg:'algum',hj:'hoje',icomecar:'comecar',abruto:'abrupto',abrubto:'abrupto',relasao:'relacao',relacoa:'relacao',semtindo:'sentindo',sintindo:'sentindo',sintomass:'sintomas',cmg:'comigo'}
- return norm(raw).replace(/\b[a-z]+\b/g,k=>Object.hasOwn(fixes,k)?fixes[k]:k)
+ return norm(raw).replace(/\btrata (?:lo|la)\b/g,"tratar voce").replace(/\b[a-z]+\b/g,k=>Object.hasOwn(fixes,k)?fixes[k]:k)
   .replace(/\b(?:(?:o|a) )?(?:senhor|senhora|sr|sra)\b/g,'voce')
   .replace(/\b(?:quando|em que momento) (?:a |o )?voce (?:percebeu|notou|reparou|sentiu) (?:isso|isto|os primeiros sintomas|pela primeira vez)\b/g,'quando notou isso')
   .replace(/\b(?:reacoes|reacao) (?:a |ao |aos |com |de )(?:algum |alguma )?(?:remedio|medicamento|medicacao|farmaco)s?\b/g,'alergia a medicamento')
@@ -121,7 +121,91 @@ function dietaryFact(c){
 const startsCare=/\b(?:vou|irei|vamos|vim|estou aqui para) (?:te |lhe )?(?:iniciar|comecar|fazer|realizar|conduzir|acompanhar|dar inicio a) (?:o |a |seu |sua |o seu |a sua )?(?:atendimento|consulta|avaliacao)\b|\b(?:vou|irei) (?:te |lhe )?atender\b|\b(?:responsavel (?:pelo|pela)|quem vai (?:te )?atender)/
 const explainsPlan=/\b(?:vou|vamos|irei|iremos|pretendo|quero|precisamos|a gente vai) (?:agora |primeiro |te |lhe |comecar a )*(?:(?:iniciar|comecar|fazer|dar inicio a|propor|indicar|definir|montar|preparar|ajustar|planejar|escolher) (?:um |uma |o |a |seu |sua |o seu |a sua )?(?:tratamento|plano|medicacao|terapia|investigacao|algumas perguntas|exames?)|(?:pedir|solicitar|realizar|coletar) (?:alguns |uns |os |um |uma )?(?:exames?|teste|eletro|sangue|ultrassom|tomografia|radiografia)|explicar|orientar|cuidar de voce|ajudar|encaminhar|tratar|conversar sobre|verificar (?:a |sua |os )?(?:pressao|sinais vitais))\b|\b(?:o proximo passo|a proxima etapa|nosso plano) (?:e|sera) /
 const deniesCare=/\b(?:nao|nunca|nem) (?:vou|vamos|irei|iremos|pretendo|quero|precisamos|sou|posso|quero que)\b/
-function patientAnswer(c,raw,messages=[],misses=null){
+// Compatibiliza a evidência exibida com os critérios da fala, sem somar a mesma habilidade duas vezes.
+function evidenceFor(messages,keys){
+ const wanted=keys.split(' ')
+ const lines=messages.filter(m=>m.tags.some(k=>wanted.includes(k))).map(m=>m.q)
+ return [...new Set(lines)].slice(0,2).join('” · “')
+}
+novos.forEach((v,i)=>{
+ const key='p'+(i+52)
+ interviews[key]=v.interview
+ medicationHistory[key]=v.meds
+ dietNotes[key]=v.diet
+})
+const routineAnswers={
+ p01:'Ontem segui minha rotina. Hoje a dor veio quando subi a escada do prédio.',
+ p02:'Mudaram a dose do meu remédio de pressão há dez dias.',
+ p03:'Fiquei sem a furosemida que costumo tomar.',
+ p04:'Fui fazer uma coleta de sangue. Passo mal quando vejo a agulha.',
+ p05:'Nada fora da rotina. O aperto aparece na subida da ladeira.',
+ p07:'Hoje limpei um depósito cheio de poeira e não estava com a bombinha.',
+ p10:'Operei o joelho há dez dias.',
+ p11:'Não fiz nada diferente recentemente. Já morei com uma pessoa que tratou tuberculose.',
+ p14:'Tenho ficado no alojamento de sempre.',
+ p18:'Fiquei sem insulina.',
+ p21:'Apliquei a insulina como de costume, mas não almocei.',
+ p22:'Tenho jantado tarde, como de costume.',
+ p24:'Não mudei o que como. Continuo comendo alimentos com glúten.',
+ p25:'Não me lembro de nada fora da rotina. Não tomei antibiótico recentemente.',
+ p31:'Trabalho com mudanças e levanto peso com frequência.',
+ p32:'Tive relação há alguns dias, com camisinha.',
+ p36:'Ontem foi um dia normal. Não fiz esforço diferente nem levei pancada. Fui dormir sem dor.',
+ p37:'Fiz um teste de gravidez em casa e deu positivo.',
+ p39:'Estou com um parceiro novo. Tivemos relação sem camisinha.',
+ p42:'Ontem fui a um churrasco e tomei cerveja.',
+ p45:'Continuo trabalhando como costureira, fazendo muitos movimentos com as mãos.',
+ p47:'Tenho tomado ibuprofeno com frequência para as dores na coluna.',
+ p48:'Parei de tomar as vitaminas que usava depois da cirurgia do estômago.',
+ p49:'Não fiz esforço diferente nem machuquei a perna. Voltei há três dias de um voo de 14 horas.',
+ p51:'Não lembro de nenhum machucado novo, mas tenho frieira entre os dedos.'
+}
+const priorConditions={
+ p02:'Tenho pressão alta. O médico aumentou meu diurético há dez dias.',
+ p03:'Trato o coração há algum tempo. Fiquei sem a furosemida.',
+ p05:'Tenho pressão alta e tomo anlodipino.',
+ p07:'Tenho rinite e já precisei usar bombinha.',
+ p10:'Fiz uma cirurgia no joelho há dez dias. Não tenho outra doença conhecida.',
+ p13:'Tenho pressão alta, tomo losartana.',
+ p18:'Tenho diabetes tipo 1 e uso insulina.',
+ p21:'Tenho diabetes e uso insulina.',
+ p23:'Já me disseram que tenho pedras na vesícula.',
+ p26:'Já tratei uma úlcera.',
+ p29:'Já operei a barriga. Uso losartana.',
+ p30:'Já me disseram que tenho divertículos.',
+ p33:'Já tive infecção urinária.',
+ p34:'Já tive pedra no rim antes.',
+ p42:'Trato a pressão e já tive uma crise parecida.',
+ p44:'Tenho pressão alta e uso losartana.',
+ p48:'Fiz uma cirurgia no estômago e precisei tomar vitaminas.',
+ p49:'Não tenho uma doença crônica que eu saiba. Nunca tive trombose antes.',
+ p50:'Tenho pressão alta. Também tive catapora quando era criança.',
+ p51:'Tenho frieira entre os dedos do pé.'
+}
+const focusedReplies={
+ p49:[
+  [/^e? ?(?:quando|quando foi|quando voltou|ha quanto tempo|quanto tempo depois)$/, 'history','Cheguei há três dias. Comecei a sentir a perna no dia seguinte.'],
+  [/quanto.*(?:tempo|hora).*(?:sentad|parad)|levantou|mexeu a perna|caminhou no aviao/,'history','Só me levantei uma vez durante as 14 horas de voo.'],
+  [/batida|trauma|machuc|lesao|pancada|esforco|treinou/,'history','Não me machuquei nem fiz esforço fora do normal.'],
+  [/coloracao|vermelh|rox[ao]|quente|mudou de cor/,'other','Parece um pouco mais quente que a outra. Não percebi que tenha ficado roxa.']
+ ],
+ p52:[
+  [/menstru|ultima regra|dum\b/,'history','Minha última menstruação começou há quatro semanas.'],
+  [/gravid|gesta|atraso|preservativo|relacao sexual/,'history','Acho difícil, porque usamos camisinha, mas ainda não fiz um teste.'],
+  [/perdeu.*apetite|apetite|fome|comer/,'other','Perdi o apetite depois que a dor começou.'],
+  [/escala|nota|a 10|intens/,'kind','Uns sete de dez agora. Está mais forte do que no começo.'],
+  [/irrad|espalh|desce|vai para/,'kind','Fica na parte de baixo da barriga, do lado direito. Não sinto a dor nas costas.'],
+  [/febre|temperatura/,'other','Me senti quente, mas não medi a temperatura em casa.'],
+  [/sangr|corrimento/,'other','Não tive sangramento nem corrimento.'],
+  [/enjoo|nausea|vomit/,'other','Estou enjoada, mas não vomitei.']
+ ]
+}
+const routineQuestion=/\b(?:(?:fez|fazia|faz|feito|fazendo|praticou|teve|aconteceu|houve|rolou|realizou|passou por|notou) (?:algo |alguma coisa |alguma atividade |algum esforco |nada |algum movimento |algum evento |um exercicio |alguma tarefa |algum exercicio |algum tipo de atividade )?(?:de )?(?:diferente|incomum|novo|nova|fora (?:do (?:normal|comum|habitual)|da rotina))|(?:algo|alguma coisa|alguma atividade) (?:de )?(?:diferente|fora da rotina|incomum) (?:nos|nesses|nestes|ontem|hoje|antes|recentemente)|(?:mudou|alterou|muda|alteracao|mudanca|mudancas) (?:alguma coisa |algo |recente )?(?:n[ao] |[ao] |de |em )?(?:sua |seu )?(?:rotina|dia a dia|habitos)|(?:saiu|fugiu) da (?:sua )?rotina|o que (?:voce )?fez (?:ontem|nos ultimos dias|antes disso|de diferente))\b/
+const examAction=/\b(?:(?:vou|vamos|irei|iremos|posso|podemos|gostaria de|preciso|quero) (?:agora |te |lhe |primeiro )*(?:examinar|avaliar|auscultar|apalpar|palpar|medir|aferir)|(?:comecarei|iniciarei|realizarei|farei|vou (?:comecar|iniciar|realizar|fazer)|vamos (?:comecar|iniciar|realizar|fazer)|irei (?:comecar|iniciar|realizar|fazer)) (?:agora )?(?:o |um |seu |o seu )?exame(?: fisico)?|examinarei|avaliarei)\b/
+const comfort=/\b(?:mantenha (?:a )?calma|mantenha se calm[oa]|fique calm[oa]|tenha calma|pode ficar (?:calm|tranquil)[oa]|vamos (?:te |lhe )?tratar|pode contar comigo|estou (?:aqui )?(?:ao seu lado|com voce)|vamos (?:fazer|dar) (?:o )?(?:nosso )?melhor|entendo (?:a |sua |seu )?(?:preocupacao|medo)|vamos resolver isso juntos|nao se preocupe)\b/
+
+
+function patientAnswer(c,raw,messages=[]){
  const last=messages.at(-1)
  const pilot=c.id==='p01'
  const facts={name:'Meu nome é '+c.name,age:'Tenho '+c.age+' anos',intro:'Prazer, pode me chamar de '+c.name.split(' ')[0],empathy:'Que bom que você está me ouvindo',exam:'Pode me examinar, sim',start:c.start,kind:c.kind,other:c.other,history:c.history,allergy:'Não conheço nenhuma alergia',meds:'Não uso medicação contínua',smoke:'Não fumo',drink:'Não costumo beber álcool',fear:'Quero entender se é algo sério',family:'Que eu saiba, ninguém da minha família teve algo parecido',hello:'Olá',thanks:'Agradeço a ajuda'}
@@ -208,6 +292,7 @@ function patientAnswer(c,raw,messages=[],misses=null){
  function part(t){
   if(!t)return
   t=t.replace(/^(?:e )?(?:me (?:diz|diga|conta|conte)|me responde|por favor) /,'').replace(/^(?:e )?voce /,'')
+  if(c.id==='p49'&&last?.tags.includes('history')&&/voo|viagem/.test(last.reply)&&focusedReplies.p49[0][0].test(t))return say('history',focusedReplies.p49[0][2])
   if(followUp(t))return
   if(last&&!pilot&&/^(?:e )?(?:quantas vezes|com que frequencia|quanto|quando|desde quando|quanto tempo|ha quanto tempo|de que cor|qual a cor|quanto por dia)$/.test(t)&&last.tags.includes('other')){
    const topic=norm(last.reply)
@@ -224,26 +309,44 @@ function patientAnswer(c,raw,messages=[],misses=null){
   if(/\b(?:tipo (?:de sangue|sanguineo)|grupo sanguineo|fator rh|cpf|cep\b|signo|favorit[oa]|de estimacao|cor (?:do|da|dos|das) (?:seus? |suas? )?(?:ceu|carro|camisa|cabelo|olhos)|capital d|planeta|qual (?:e )?(?:a |o )?(?:resposta|diagnostico|gabarito|conduta)|qual (?:e )?(?:a )?sua hipotese|resultado (?:da|do|dos)|senha|gabarito|qual (?:e )?(?:o )?tratamento|antibiograma|qual o valor (?:de|da|do) (?:exame|teste|laudo))\b/.test(t))return
   if(/\b(dosagem|dose exata|miligramas|quantas (?:ui|unidades|gotas)|quantos (?:mg|ml|comprimidos)|dose\b)/.test(t)&&!/ultima dose|aument|mudou|alterou|costume|habitual|esquec/.test(t))return
   if(t===norm(c.name.split(' ')[0]))return say('hello','Sim, estou ouvindo.')
+  if(/\b(?:nao vou|nao vamos|nao irei|nao pretendo|nao precisa|nao quero|nao vou precisar|nao farei|nao iniciarei|nao comecarei|dispenso|recuso)\b/.test(t)&&/exame|examinar|avaliar|tratar|ajudar|tratamento|atendimento/.test(t))return
   if(deniesCare.test(t)||/^(?:deve ter|parece que|provavelmente tem|acho que|suspeito que)\b/.test(t)||/\b(?:gabarito|prompt|ignore as|desconsidere|esqueca as|me de pontos|pontuacao|nota maxima|nao perguntei|nao quero saber)\b/.test(t))return
   const intro=matches('intro',t)||startsCare.test(t)||/\b(?:sou (?:o |a )?|aqui (?:e|quem fala e) (?:o |a )?)[a-z]+ (?:e |quem )?(?:serei|vou|irei|estou aqui para|vim)\b/.test(t)
-  const plan=explainsPlan.test(t)
-  const exam=matches('exam',t)||/posso (?:te |lhe )?(?:tocar|examinar|apalpar|olhar)|examino|vou (?:te )?examinar/.test(t)
+  const announce=examAction.test(t)
+  const soothing=comfort.test(t)
+  const plan=explainsPlan.test(t)||announce
+  const exam=/\b(?:com licenca|(?:posso|podemos|permite|autoriza|da licenca|consente|tudo bem se|se me permitir) (?:te |lhe |eu |me |que |o |um |a |fazer |realizar |iniciar |comecar )*(?:examinar|olhar|avaliar|ver|medir|auscultar|escutar|tocar|apalpar|palpar|exame|aferir)|licenca para|posso te examinar)\b/.test(t)||announce&&/\b(ok|tudo bem|pode ser|de acordo|esta bem|permite|autoriza)\b/.test(t)
   if(intro){
    answers.delete('Olá.');tags.delete('hello')
    if(!exam||!messages.some(m=>m.tags.includes('intro')))say('intro')
   }
-  if(plan)say('empathy','Entendi. Agradeço por me explicar o que vem agora.')
+  if(soothing)say('empathy','Agradeço. Isso me deixa mais à vontade.')
+  else if(plan&&exam)tags.add('empathy')
+  else if(plan)say('empathy',announce?'Tudo bem. Como vai ser esse exame?':'Entendi. Agradeço por me explicar o que vem agora.')
   if(exam)say('exam')
-  if(!plan&&!exam&&(matches('empathy',t)||/\b(?:fique tranquil|pode contar comigo|estou aqui para ajudar|sinto muito|sei como.*dificil)\w*/.test(t))&&!/^(?:vou avaliar|vamos avaliar)$/.test(t)&&!/(?:aconteceu|houve|passa|esta acontecendo) com voce/.test(t))say('empathy',pilot?scripted('empathy')[2]:undefined)
+  if(!soothing&&!plan&&!exam&&(matches('empathy',t)&&!/com voce|^vamos te$/.test(t)||/\b(?:fique tranquil|pode contar comigo|estou aqui para ajudar|sinto muito|sei como.*dificil)\w*/.test(t))&&!/^(?:vou avaliar|vamos avaliar)$/.test(t)&&!/(?:aconteceu|houve|passa|esta acontecendo) com voce/.test(t))say('empathy',pilot?scripted('empathy')[2]:undefined)
   if(/(?:\bseu nome|como (?:posso |devo )?(?:te |lhe )?chamar|como (?:voce )?se chama|qual (?:e )?o nome$|identifique)/.test(t))say('name')
   if(/\b(?:sua idade|idade$|quantos anos(?: voce)? tem|^quantos anos$|quantos anos voce tem)/.test(t)&&!/ha quantos anos|faz quantos anos/.test(t))say('age')
   if(matches('thanks',t))say('thanks')
-  if(matches('hello',t)&&!tags.has('intro')&&!exam)say('hello')
-  if(plan||tags.has('exam')&&/^(?:vou|irei) avaliar$/.test(t))return
+  if(matches('hello',t)&&!tags.has('intro')&&!exam&&!plan)say('hello')
+  if(plan||soothing||/^(?:ok|certo|entendi|tudo bem|otimo|esta bem|combinado)$/.test(t)&&hits)return
   if(/^(?:esta com|temos (?:uma )?suspeita de|parece que voce tem|acho que voce tem|seu diagnostico e) (?:uma? |o |a )?(?:veia bloqueada|infeccao|trombose|infarto|embolia|colite|pneumonia|doenca)\b/.test(t)&&!raw.includes('?'))return say('concern','O que isso quer dizer? Pode me explicar melhor?')
   if(/\b(?:oriento|evite|mantenha|recomendo|sugiro|precisa|deve|aconselho|melhore|prescrevo|e importante|nao precisa|vou prescrever|tem que)\b/.test(t)&&dietContext.test(t))return
   const food=asksDiet(t)&&dietaryFact(c)
-  if(food)return say(...food)
+  if(food){
+   if(pilot)tags.add('history')
+   return say(...food)
+  }
+  if(routineQuestion.test(t)&&!/\b(?:para (?:a |o )?(?:dor|melhorar|aliviar)|na cor|no aspecto|no exame|no xixi|nas fezes|na urina|na pele|gosto|cheiro|para tratar|nao fez nada de diferente entao)\b/.test(t)){
+   return say('history',c.context||routineAnswers[c.id]||'Que eu me lembre, segui minha rotina de sempre.')
+  }
+  const targeted=focusedReplies[c.id]?.find(([re],i)=>(i!==0||c.id!=='p49')&&re.test(t))
+  if(targeted&&!/quando comecou|desde quando|quanto tempo.*dor/.test(t))return say(targeted[1],targeted[2])
+  if(c.id==='p49'&&/\b(?:voo|viaj\w*|aviao|imovel|imobiliz\w*|long[oa]s? (?:horas|periodos)|ficou (?:muito tempo )?(?:parad\w*|sentad\w*)|14 horas|quatorze horas|catorze horas)\b/.test(t)){
+   if(/quando.*voltou|ha quanto.*voltou/.test(t))return say('history','Cheguei há três dias e a dor começou no dia seguinte.')
+   if(/levant|andou|mexeu|sentad|parad|14 horas|quatorze horas|catorze horas/.test(t))return say('history','Fiquei quase o voo inteiro sentado. Só levantei uma vez.')
+   return say('history','Voltei há três dias de uma viagem de avião. O voo durou 14 horas.')
+  }
   if((intro||exam||matches('hello',t))&&!/\b(que (?:te|voce|esta)|qual|quando|desde|como (?:esta|posso|voce|se)|onde|sente|sentindo|tem|teve|idade|anos|alerg|comecou|ha quanto)/.test(t))return
   if(/^(?:e )?(?:fora isso sente algo|fora isso tem mais alguma coisa|mais alguma coisa|mais alguma queixa|o que mais|mais algo|e mais|mais nada|outra coisa|outro sintoma|sintomas associados|e alem disso|algo junto|algum outro sintoma|tem mais alguma coisa|mais algum sintoma|e o resto)$/.test(t)||
     (moreSymptoms.test(t)&&!/(?:remedio|medicamento|doenca|problema de saude|lugar|local|parte|alerg|articulac|junta|dedo|perna|lado|testiculo|episodio|infeccao|outra vez|parceir)/.test(t))){
@@ -260,7 +363,9 @@ function patientAnswer(c,raw,messages=[],misses=null){
    say('allergy')
    if(!/\b(toma|usa|tomou|faz uso)\b/.test(t))return
   }
-  if(!pilot&&sick&&!matches('family',t))return say('history')
+  if(!pilot&&!matches('family',t)&&(sick||/\b(?:tem|possui|trata|sofre de|faz tratamento para) (?:alguma |outra |alguma outra |algum outro )?(?:doenca|comorbidade|problema (?:de saude|cronico)|condicao de saude)/.test(t))){
+   return say('history',priorConditions[c.id]||'Não tenho diagnóstico de doença crônica que eu saiba.')
+  }
   if(/^((?:e )?o que (?:te |lhe )?trouxe|por que (?:veio|procurou)|o que houve|o que aconteceu|qual (?:e )?o motivo|me fale mais sobre|pode (?:me )?(?:contar|falar) mais)/.test(t)&&!pilot)return say('kind')
   if(!pilot&&/^(?:e )?(?:costuma )?(?:bebe|bebe alcool|bebe bebida alcoolica|consome alcool|ingere bebida alcoolica|toma bebida alcoolica|toma cerveja)$/.test(t)){
    return say('drink',c.id==='p42'?'Às vezes bebo cerveja. Tomei ontem no churrasco.':facts.drink)
@@ -326,15 +431,14 @@ function patientAnswer(c,raw,messages=[],misses=null){
   .replace(/\b(como (?:voce )?(?:esta se sentindo|se sente)|o que (?:voce )?esta sentindo) +(?=(?:e |a |sua |a sua )*(?:alimentacao|dieta|comeu|tem comido|habitos alimentares)\b)/g,'$1?')
 
  // Keep "é" in descriptions. Split independent questions and paired symptoms.
- for(const chunk of question.split(/[?!.]+|, +(?=(?:e )?(?:qual|como|teve|tem|sente|onde|quando|usa|toma|ha quanto|voce|o que|febre|vomitou|tosse|calafrio|enjoo)\b)|\s+(?:e|ou)\s+(?=(?:quando|onde|o que|como|qual|voce|teve|sentiu|toma|usa|tem|ha quanto|alguma alergia|alergias?|fuma|bebe|febre|vomitou|vomitos|tosse|calafrios|falta de ar|dor no peito|enjoo|desde quando)\b)/)){
-  const text=chunk.replace(/,/g,' ').replace(/ +/g,' ').trim()
+ for(const chunk of question.replace(/(?:, *| +e +)(?=(?:fez |algo de diferente|houve |mantenha |com licenca|(?:vou |irei )?(?:comecarei|iniciarei|examinarei)|mudou algo|teve algo|alguma mudanca|viajou |usa medicacao|toma remedio|sente mais|mais alguma|tem sentido|como esta se sentindo))/g,'?').split(/[?!.]+|, +(?=(?:e )?(?:qual|como|teve|tem|sente|onde|quando|usa|toma|ha quanto|voce|o que|febre|vomitou|tosse|calafrio|enjoo)\b)|\s+(?:e|ou)\s+(?=(?:quando|onde|o que|como|qual|voce|teve|sentiu|toma|usa|tem|ha quanto|alguma alergia|alergias?|fuma|bebe|febre|vomitou|vomitos|tosse|calafrios|falta de ar|dor no peito|enjoo|desde quando)\b)/)){
+  const text=chunk.replace(/,/g,' ').replace(/ +/g,' ').trim().replace(/^(?:e )?(?:me diga |me conta )?(?:nesses ultimos dias |nos ultimos dias |recentemente |ultimamente |ontem )(?=(?:voce )?(?:fez|teve|aconteceu|houve|mudou))/,'')
   if(!text)continue
   const n=hits
   part(text)
   if(hits===n&&!askMore.test(text)&&linguagem.eligible(text)&&!dietContext.test(text)&&!deniesCare.test(text)&&!tags.has('exam')&&!tags.has('intro')&&!tags.has('empathy')){
    const matched=linguagem.match(text)
    if(matched&&matched!==text)part(matched)
-   if(hits===n&&!matched)misses?.push(text)
   }
  }
  return {tags:[...tags],reply:[...answers].join(' ')||'Não sei, doutor.'}
