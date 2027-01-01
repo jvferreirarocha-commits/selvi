@@ -1,7 +1,7 @@
 'use strict'
 function visualExam(name){
  if(/^(ultrass|doppler|ecocardi)/i.test(name))return 'Cine · imagem em movimento'
- if(/^(radiografia|tc |angio[t-]|resson|endoscopia|fundoscopia|otoscopia|biopsia duodenal|microscopia sinovial)/.test(norm(name)))return 'Imagem de referência'
+ if(/^(radiografia|tc |angio ?t|resson|endoscopia|fundoscopia|otoscopia|biopsia duodenal|microscopia (sinovial|urinaria))/.test(norm(name)))return 'Imagem de referência'
  if(name.startsWith('Prova de escrita'))return 'Registro gráfico'
  if(/^ECG/.test(name))return 'Traçado · 12 derivações'
  return ''
@@ -10,6 +10,8 @@ function mediaOf(c,name){
  const type=visualExam(name)
  if(type.startsWith('Cine'))return {...cineAssets[c.id],motion:true,clip:recordings[c.id]}
  if(type.startsWith('Registro'))return {title:'Espiral à mão livre · duas mãos',spiral:true}
+ if(c.id==='p95'&&name.startsWith('Fundoscopia'))return staticAssets.p95f
+ if(type.startsWith('Traçado')&&staticAssets[c.id]&&['p88','p91'].includes(c.id))return staticAssets[c.id]
  if(type.startsWith('Traçado'))return {title:'12 derivações · 25 mm/s · 10 mm/mV',strip:true}
  return staticAssets[c.id]
 }

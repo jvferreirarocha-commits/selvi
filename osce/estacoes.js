@@ -6,7 +6,7 @@ Object.assign(cases[0],{title:'Dor no peito',place:'Pronto atendimento',name:'Ca
  const item=novos[i-scripts.length]
  const [meta,title,start,kind,other,history,vitals,inspection,focus,first,second,dx,diff,initial,next,unsafe]=row.split('|')
  const [img,a,b,age,mode]=meta.split(' '), level=+mode[0], environment=mode[1]
- cases.push({context:item?.context,follow:item?.follow??followUps[i],id:'p'+digits(i+2),title,name:a+' '+b,age,sex:img[0]==='m'?'Masculino':'Feminino',photo:'osce/fotos/'+(item?'p'+(i+2):img)+'.webp',
+ cases.push({evolution:item?.evolution,context:item?.context,follow:item?.follow??followUps[i],id:'p'+digits(i+2),title,name:a+' '+b,age,sex:img[0]==='m'?'Masculino':'Feminino',photo:'osce/fotos/'+(item?'p'+(i+2):img)+'.webp',
  specialty:item?.group??groups[Math.floor(i/5)],difficulty:['','Iniciante','Intermediário','Avançado'][level],minutes:10,
  place:({E:'Emergência',U:'Pronto atendimento',A:'Ambulatório'})[environment],urgent:environment==='E',
  opening:['Oi, eu precisava de ajuda. ','Olá… ','Bom dia. ','Oi, vim porque estou preocupad'+(img[0]==='f'?'a':'o')+'. '][i%4]+kind+'.',start,kind,other,history,vitals,inspection,focus,first,second,dx,diff,initial,next,unsafe,url:item?.url??readings[i]})
@@ -18,10 +18,10 @@ function setupCase(i){
  const c=cases[i], [pa,pulse,rr,sat,temp]=c.vitals.split(' ')
  const cardiacRates={60:61,66:67,72:74,78:78,84:84,96:97,102:103,108:107,114:113,120:120}
  const beat=Object.keys(cardiacRates).sort((a,b)=>Math.abs(cardiacRates[a]-pulse)-Math.abs(cardiacRates[b]-pulse))[0]
- const fields={2:[59,60],6:[68,12],7:[108,110],8:[37,73]}
+ const fields={2:[59,60],6:[68,12],7:[108,110],8:[37,73],92:[59,60]}
  const normals=[[30,31],[49,51],[87,89],[86,75],[96,92],[32,94],[50,98],[50,73]]
  const pair=fields[i]||normals[i%normals.length]
- c.audioKey=[2,8].includes(i)?'crackles':[6,7].includes(i)?'wheeze':'clear'
+ c.audioKey=[2,8,92].includes(i)?'crackles':[6,7].includes(i)?'wheeze':'clear'
  c.audioLabels=pair.map(n=>[30,31,49,51,87,89].includes(n)?'Região média '+([30,49,87].includes(n)?'direita':'esquerda'):[86,75].includes(n)?'Ápice '+(n===86?'direito':'esquerdo'):'Base '+(n===pair[0]?'direita':'esquerda')+([32,37].includes(n)?' anterior':''))
  c.clips=['beat'+beat,...pair.map(n=>'B_P'+n)]
  physical={
@@ -29,7 +29,7 @@ function setupCase(i){
  general:['Inspeção','eye',c.inspection+'.'],
  heart:['Cardíaca','heart','Ouça o ritmo no precórdio.',[c.clips[0]]],
  lung:['Pulmonar','lung','Compare os dois campos.',c.clips.slice(1)],
- pulse:['Perfusão','hand',i===2?'Edema bilateral.':'Enchimento capilar de até dois segundos.'],
+ pulse:['Perfusão','hand',i===2?'Edema bilateral.':['p89','p90','p94'].includes(c.id)?'Extremidades frias. Enchimento capilar em três segundos.':'Enchimento capilar de até dois segundos.'],
  focus:['Exame dirigido','plus',c.focus+'.'],
  neuro:['Neurológico','person',c.specialty==='Neurologia'||i===47?c.inspection+'. '+c.focus:'Responde às perguntas e compreende comandos.'],
  skin:['Pele','point',[49,50,16,40,20].includes(i)?c.inspection:'Sem cianose central evidente.']
@@ -52,6 +52,8 @@ function setupCase(i){
  }
  if(/\bs[oó]dio\b|\bna\+? \d/i.test(c.first+c.second))delete options.sodium
  if(/plaquetas/i.test(c.first+c.second))delete options.platelet
+ if(c.id==='p90')delete options.calcium
+ if(c.id==='p91')delete options.alt5
  if(c.id==='p40')options.mri=['Ressonância da pelve','Planejamento especializado · imagem complementar','Achados|Lesão ovariana com conteúdo hemático, compatível com endometrioma.']
  tests=Object.fromEntries(mix(Object.entries(options)))
  const extra=c.urgent?'Aguardar todos os laudos antes de iniciar suporte':'Dar alta sem combinar reavaliação ou sinais de alerta'
@@ -140,11 +142,22 @@ function scoreCase(s){
  if(penalty)alerts.push('Confira as decisões com desconto na linha do tempo.')
  return {score:grouped.reduce((a,b)=>a+b.points,0),grouped,alerts,log,penalty,deducted:g.deducted}
 }
+function evolutionCard(c){
+ if(!c.evolution)return ''
+ const [when,change,question,explanation]=c.evolution
+ return `<aside class="evolution">
+  <div class="label">Evolução simulada</div>
+  <h3>${when}</h3>
+  <p>${change}</p>
+  <details><summary>${question}</summary><p>${explanation}</p></details>
+ </aside>`
+}
 function discussion(c){
  return `<h2>${c.dx.split('/')[0]}</h2><p>${c.start}. ${c.kind}. ${c.other}.</p>
  <p><b>Exame físico.</b> ${c.inspection}. ${c.focus}. ${soundChoices[c.audioKey]}.</p>
  <p><b>Investigação.</b> ${c.first}. ${c.second}.</p>
  <p><b>Prioridades.</b> ${c.initial}. ${c.next}.</p>
  <p><b>Compare com</b> ${c.diff.toLowerCase()}. Que achado acima mais favorece a hipótese principal?</p>
+ ${evolutionCard(c)}
  <a href="${c.url}" target="_blank" rel="noopener">Consultar referência clínica ↗</a>`
 }

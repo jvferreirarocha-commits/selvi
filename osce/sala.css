@@ -354,3 +354,11 @@ dialog.decisions{width:min(94vw,820px)}
 }
 dialog.wide:has(.viewGrid) .viewTop button{flex-shrink:0}
 .report~dialog .clock{display:none}
+
+.review .evolution{background:linear-gradient(120deg,#f9e9e8,#fff9f3);border:1px solid var(--line);padding:clamp(15px,2vw,23px);border-radius:18px;margin:22px 0}
+.evolution .label{color:var(--wine);font-size:10px}
+.evolution h3{font-size:25px;line-height:1.1;margin:8px 0 0}
+.evolution details{border-top:1px solid #67263f25;padding-top:13px}
+.evolution summary{color:var(--wine);font-size:15px;font-weight:600;cursor:pointer;line-height:1.5}
+.evolution summary:focus-visible{outline:2px solid var(--wine);outline-offset:4px}
+.evolution details p{margin-bottom:0}
