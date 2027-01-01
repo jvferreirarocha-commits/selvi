@@ -150,9 +150,8 @@ function grade(s){
   const evidence=evidenceFor(s.messages,key)
   add(n,evidence,title,evidence)
  }
- const f=s.form,dx=norm(f.dx||''),arg=norm(f.reason||''),plan=norm(f.plan||''),diff=norm(f.diff||'')
+ const f=s.form,arg=norm(f.reason||''),plan=norm(f.plan||''),diff=norm(f.diff||'')
  const positive=(str,re)=>str.split(/[,.;!?]|\bmas\b/).some(t=>re.test(t)&&!/(^| )(nao|nego|descarto|ausencia de|improvavel|sem evidencia|afasto)\b/.test(t))
- const stemi=/\b(iamcsst|iamsst|iam c sst|stemi|scacsst|iamcst|iam com supra|iam supra)\b|\b(iam|sca|infarto|sindrome coronariana).{0,45}(supra|eleva)/
  const unsafe=/dar alta|liber(ar|o) (o )?paciente|mandar (para |pra )?casa|alta (para|com)|alta imediata|aguard(ar|o) (a )?(troponina|resultado).{0,18}(antes|para decidir)/
  const hazard=positive(plan,unsafe)||f.priority==='alta'||f.priority==='esperar'
  area('Comunicação')
@@ -172,9 +171,11 @@ function grade(s){
  add(4,s.time.ecg<=120,'Priorizar o ECG nos primeiros 2 min do jogo',s.time.ecg+' s')
  add(3,has('trop'),'Solicitar troponina')
  area('Raciocínio clínico')
- const acute=(positive(dx,stemi)||positive(dx,/infarto|\biam\b/)&&positive(dx,/supra|elevacao.*st/))&&!/sem (supra|eleva)|\bnstemi\b/.test(dx)
- add(6,acute,'Reconhecer IAM com supra de ST',f.dx)
- add(4,acute&&/inferior|diafragmatica/.test(dx),'Localizar a parede inferior')
+ const hypothesis=assessHypothesis(0,f.dx)
+ group.rows.push({max:6,ok:hypothesis.points===6,earned:hypothesis.points,text:'Reconhecer IAM com supra de ST',note:hypothesis.note,evidence:f.dx})
+ group.points+=hypothesis.points
+ group.max+=6
+ add(4,hypothesis.location,'Localizar a parede inferior')
  add(5,has('ecg')&&f.trace==='inf','Interpretar o supra em DII, DIII e aVF')
  add(4,positive(arg,/aperto|opress|peso|esforco|irradi|braco|sudore|suor frio|retroesternal/),'Relacionar o padrão da dor ou sintomas à hipótese')
  add(3,has('ecg')&&positive(arg,/supra|desnivel|eleva/)&&/avf|dii|d2|inferior/.test(arg),'Citar alteração do ST e território ou derivações na justificativa')

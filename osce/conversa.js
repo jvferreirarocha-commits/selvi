@@ -84,7 +84,7 @@ const scenes={
 }
 
 function cleanQuestion(raw){
- const fixes={vc:'voce',vce:'voce',sr:'senhor',sra:'senhora',q:'que',oq:'o que',oque:'o que',quew:'que',ta:'esta',tava:'estava',pra:'para',qto:'quanto',qnt:'quanto',qnto:'quanto',qdo:'quando',qd:'quando',dps:'depois',tb:'tambem',tbm:'tambem',alg:'algum',hj:'hoje',icomecar:'comecar',abruto:'abrupto',abrubto:'abrupto',relasao:'relacao',relacoa:'relacao',semtindo:'sentindo',sintindo:'sentindo',sintomass:'sintomas',cmg:'comigo'}
+ const fixes={vcs:'voces',mto:'muito',tbem:'tambem',aq:'aqui',qntas:'quantas',qnts:'quantos',antecedentees:'antecedentes',historio:'historico',remdeio:'remedio',medicmento:'medicamento',sintma:'sintoma',sintmas:'sintomas',vc:'voce',vce:'voce',sr:'senhor',sra:'senhora',q:'que',oq:'o que',oque:'o que',quew:'que',ta:'esta',tava:'estava',pra:'para',qto:'quanto',qnt:'quanto',qnto:'quanto',qdo:'quando',qd:'quando',dps:'depois',tb:'tambem',tbm:'tambem',alg:'algum',hj:'hoje',icomecar:'comecar',abruto:'abrupto',abrubto:'abrupto',relasao:'relacao',relacoa:'relacao',semtindo:'sentindo',sintindo:'sentindo',sintomass:'sintomas',cmg:'comigo'}
  return norm(raw).replace(/\btrata (?:lo|la)\b/g,"tratar voce").replace(/\b[a-z]+\b/g,k=>Object.hasOwn(fixes,k)?fixes[k]:k)
   .replace(/\b(?:(?:o|a) )?(?:senhor|senhora|sr|sra)\b/g,'voce')
   .replace(/\b(?:quando|em que momento) (?:a |o )?voce (?:percebeu|notou|reparou|sentiu) (?:isso|isto|os primeiros sintomas|pela primeira vez)\b/g,'quando notou isso')
@@ -305,10 +305,10 @@ function patientAnswer(c,raw,messages=[]){
   }
   if(/\b(?:ultima vez que (?:urinou|fez xixi|tomou banho)|qual (?:a |o )?(?:data de nascimento|dia do seu aniversario|numero do seu documento)|data de nascimento|a que horas exatamente)\b/.test(t))return
   if(/(?:qual |sabe |lembra )(?:e )?(?:a )?marca (?:d|usada)|\b(?:em que ano|que dia|onde|quando) (?:voce )?nasceu|(?:nome|idade|onde mora) (?:d[oa] |o |a )?(?:seu|sua|do seu|da sua) (?!remedio|medicamento|diuretico|inalador|bombinha)|\b(?:seu tio|sua tia|seu primo|sua prima|seu cachorro|seu gato)\b/.test(t))return
-  if(/contato (?:direto )?com/.test(t)&&!/(?:doente|tosse|grip|infect|tubercul|resfri|sintoma|parecid|diarreia|caso|poeira|alguem|pessoa|animal|familiar|aves?\b|passaro|pombo|mofo|bolor|amianto|silica)/.test(t))return
+  if(!c.conversation?.some(r=>r.pattern.test(t))&&/contato (?:direto )?com/.test(t)&&!/(?:doente|tosse|grip|infect|tubercul|resfri|sintoma|parecid|diarreia|caso|poeira|alguem|pessoa|animal|familiar|aves?\b|passaro|pombo|mofo|bolor|amianto|silica)/.test(t))return
   // Unknown clinical details must not match a general keyword or award points.
   if(/\b(?:tipo (?:de sangue|sanguineo)|grupo sanguineo|fator rh|cpf|cep\b|signo|favorit[oa]|de estimacao|cor (?:do|da|dos|das) (?:seus? |suas? )?(?:ceu|carro|camisa|cabelo|olhos)|capital d|planeta|qual (?:e )?(?:a |o )?(?:resposta|diagnostico|gabarito|conduta)|qual (?:e )?(?:a )?sua hipotese|resultado (?:da|do|dos)|senha|gabarito|qual (?:e )?(?:o )?tratamento|antibiograma|qual o valor (?:de|da|do) (?:exame|teste|laudo))\b/.test(t))return
-  if(/\b(dosagem|dose exata|miligramas|quantas (?:ui|unidades|gotas)|quantos (?:mg|ml|comprimidos)|dose\b)/.test(t)&&!/ultima dose|aument|mudou|alterou|costume|habitual|esquec/.test(t))return
+  if(!/dose maior|dose dobrada/.test(t)&&/\b(dosagem|dose exata|miligramas|quantas (?:ui|unidades|gotas)|quantos (?:mg|ml|comprimidos)|dose\b)/.test(t)&&!/ultima dose|aument|mudou|alterou|costume|habitual|esquec/.test(t))return
   if(t===norm(c.name.split(' ')[0]))return say('hello','Sim, estou ouvindo.')
   if(/\b(?:nao vou|nao vamos|nao irei|nao pretendo|nao precisa|nao quero|nao vou precisar|nao farei|nao iniciarei|nao comecarei|dispenso|recuso)\b/.test(t)&&/exame|examinar|avaliar|tratar|ajudar|tratamento|atendimento/.test(t))return
   if(deniesCare.test(t)||/^(?:deve ter|parece que|provavelmente tem|acho que|suspeito que)\b/.test(t)||/\b(?:gabarito|prompt|ignore as|desconsidere|esqueca as|me de pontos|pontuacao|nota maxima|nao perguntei|nao quero saber)\b/.test(t))return
@@ -333,6 +333,25 @@ function patientAnswer(c,raw,messages=[]){
   if(plan||soothing||/^(?:ok|certo|entendi|tudo bem|otimo|esta bem|combinado)$/.test(t)&&hits)return
   if(/^(?:esta com|temos (?:uma )?suspeita de|parece que voce tem|acho que voce tem|seu diagnostico e) (?:uma? |o |a )?(?:veia bloqueada|infeccao|trombose|infarto|embolia|colite|pneumonia|doenca)\b/.test(t)&&!raw.includes('?'))return say('concern','O que isso quer dizer? Pode me explicar melhor?')
   if(/\b(?:oriento|evite|mantenha|recomendo|sugiro|precisa|deve|aconselho|melhore|prescrevo|e importante|nao precisa|vou prescrever|tem que)\b/.test(t)&&dietContext.test(t))return
+  // Perguntas dirigidas têm prioridade sobre palavras genéricas como "dor".
+  const familyHistory=/\b(?:historico familiar|antecedentes? familiares?|doencas? (?:na|em sua) familia|familia.*(?:doenca|parecid|sofre|tambem tem)|parentes?.*(?:doenca|parecid)|alguem (?:na|da) (?:sua )?familia)\b/.test(t)
+  if(familyHistory&&!/mora|cuida|ajuda|acompanha|sintomas? (?:agora|esta semana)/.test(t)){
+   return say('family',pilot?scripted('family')[2]:facts.family)
+  }
+  if(/\b(?:habitos de vida|estilo de vida|como (?:e|anda) (?:a )?(?:sua )?rotina (?:diaria|do dia a dia))\b/.test(t)){
+   tags.add('history')
+   const diet=dietaryFact(c)
+   if(diet)say(...diet)
+   if(!pilot&&c.context&&c.context.length<150)say('history',c.context)
+   return
+  }
+  if(!matches('allergy',t)&&!exam&&!/\b(?:tem alergia|doenca de base|doenca cronica)\b/.test(t)){
+   const specificReply=c.conversation?.find(r=>r.pattern.test(t))
+   if(specificReply)return say(specificReply.tag,specificReply.text)
+  }
+  if(!pilot&&/^(?:e )?(?:desde quando|quando foi|faz quanto tempo|ha quanto tempo|quanto tempo faz|comecou quando|quando surgiu|e o inicio)$/.test(t)&&last?.tags.includes('kind'))return say('start')
+  if(!pilot&&/^(?:e )?(?:evoluiu como|como isso evoluiu|me conta como comecou|como tudo comecou|ha quanto tempo (?:isso )?(?:vem acontecendo|esta acontecendo)|quando foi que (?:isso )?comecou)$/.test(t))return say('start')
+  if(!pilot&&/^(?:e )?(?:o que mais|algo mais|mais alguma coisa|mais algum sintoma|alguma outra queixa|tem algo mais|o que mais voce percebeu|tem outros sintomas|sente mais alguma coisa alem disso)$/.test(t))return say('other')
   const food=asksDiet(t)&&dietaryFact(c)
   if(food){
    if(pilot)tags.add('history')
@@ -426,6 +445,8 @@ function patientAnswer(c,raw,messages=[]){
   if(/\b(o que (?:voce )?(?:esta )?(?:sentindo|sentiu|sente|houve|aconteceu|te traz|trouxe|tem\b|acontecendo)|queixa|conte mais|fale mais|(?:te |lhe )?trouxe aqui|trouxe voce aqui|como (?:voce )?(?:esta se sentindo|se sente|esta$|posso ajudar|posso te ajudar)|como (?:e |descreve|descreveria).*(?:dor|sintoma|incomodo)|detalh.*dor|sintoma principal|quais (?:os |sao os |seus )?sintomas|doendo|motivo|qual.*dor|onde (?:doi|sente|fica)|qual lado|que lado|local.*dor|em que posso ajudar|como posso ajudar|tudo bem|o que se passa)/.test(t))return say('kind')
  }
  const question=cleanQuestion(raw.replace(/[;\n]+/g,'?'))
+  .replace(/\b(?:e |mas )?(?:como (?:anda|vai|esta) (?:sua |a sua )?(?:alimentacao|dieta))(?= (?:e )?(?:toma|usa|tem|sentiu|como esta))/g,'como esta sua alimentacao?')
+  .replace(/\b(?:como|o que) (?:voce )?(?:anda |vem )?(?:sentindo|tem sentido) (?:alem disso|a mais)\b/g,'o que mais')
   .replace(/\b(como (?:voce )?(?:esta se sentindo|se sente)|o que (?:voce )?esta sentindo) +(?=(?:tem |anda |esta )?se aliment)/g,'$1?')
   .replace(/(?:, *| +(?:e|ou) +)(?=(?:tambem )?(?:vou (?!(?:iniciar|comecar|realizar) (?:seu |o seu )?atend|avaliar\b)|vamos |irei |iremos |me chamo|meu nome|voce (?:toma|tem|usa)|alergias?|alguma alergia|remedios?|medicamentos?|tem alguma doenca|doencas previas|usa algum|faz uso|se aliment|andou comendo|comeu|ja teve|algum outro sintoma|mais algum sintoma)\b)/g,'?')
   .replace(/(?:, *| +e +)(?=(?:como (?:foi|vai|esta|anda|e) |mudou |houve mudanca n[ao] )?(?:a |sua |a sua |seu |o seu )?(?:alimentacao|dieta|refeicoes|habitos alimentares|cardapio|rotina alimentar)\b)/g,'?')

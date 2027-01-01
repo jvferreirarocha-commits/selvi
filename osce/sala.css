@@ -362,3 +362,10 @@ dialog.wide:has(.viewGrid) .viewTop button{flex-shrink:0}
 .evolution summary{color:var(--wine);font-size:15px;font-weight:600;cursor:pointer;line-height:1.5}
 .evolution summary:focus-visible{outline:2px solid var(--wine);outline-offset:4px}
 .evolution details p{margin-bottom:0}
+
+.criterion.partial{color:#754718;background:#fff5e3;padding:12px;border-radius:12px}
+.criterion.partial .partMark{font-size:18px;line-height:1.2}
+.criterion.partial small{display:block;margin-top:4px;color:inherit}
+.review .evolution>small{display:block;margin:0 0 14px;font-size:13px;color:#674957}
+.review .evolution summary,.review .evolution p{font-size:16px}
+.criterion b{white-space:nowrap}

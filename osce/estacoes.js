@@ -115,8 +115,8 @@ function scoreCase(s){
  for(const k of ['first','second'])add(6,seen(k),c[k].split(':')[0],c[k].split(':')[1])
  add(3,seen('first')&&seen('second')&&Object.keys(tests).filter(seen).length<=4,'Selecionar as duas avaliações-alvo e até duas complementares','Critério de foco do jogo. Resultados prévios e de seguimento são simulados.')
  area('Raciocínio clínico')
- const dx=c.dx.split('/')[0]
- add(9,diagnosis(f.dx||'',c.dx),'Hipótese principal',dx,f.dx)
+ const hypothesis=assessHypothesis(s.i,f.dx)
+ add(9,hypothesis.points===9,'Hipótese principal',hypothesis.note,f.dx,hypothesis.points)
  add(4,heard&&f.sounds===c.audioKey,'Interpretar após ouvir as três gravações',soundChoices[c.audioKey])
  const reason=f.reason||''
  add(4,reason.length>=24&&overlap(reason,[c.title,c.kind,c.other,c.inspection,c.focus].join(' '))>0,'Relacionar a apresentação ao diagnóstico',c.kind,reason)
@@ -149,6 +149,7 @@ function evolutionCard(c){
   <div class="label">Evolução simulada</div>
   <h3>${when}</h3>
   <p>${change}</p>
+  <small>Cenário possível com o cuidado indicado. Não altera sua nota.</small>
   <details><summary>${question}</summary><p>${explanation}</p></details>
  </aside>`
 }
