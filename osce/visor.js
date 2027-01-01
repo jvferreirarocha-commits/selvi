@@ -8,6 +8,7 @@ function visualExam(name){
 }
 function mediaOf(c,name){
  const type=visualExam(name)
+ if(c.id==='p01'&&type.startsWith('Traçado'))return {realECG:true,title:'12 derivações · 25 mm/s · 10 mm/mV'}
  if(type.startsWith('Cine'))return {...cineAssets[c.id],motion:true,clip:recordings[c.id]}
  if(type.startsWith('Registro'))return {title:'Espiral à mão livre · duas mãos',spiral:true}
  if(c.id==='p95'&&name.startsWith('Fundoscopia'))return staticAssets.p95f
@@ -51,38 +52,47 @@ function openViewer(id,name,values,review=false){
  const c=patient(), a=mediaOf(c,name)
  const link=(url,text)=>`<a rel="noopener noreferrer" target="_blank" href="${esc(url)}">${esc(text)} ↗</a>`
  const credit=data=>`${esc(data.credit)} · ${link(data.source,'Fonte')} · ${link(data.licenseURL,data.license)}<br>${esc(data.note)}`
- const info=a.motion?'Simulação animada · 6 s':a.spiral?'Registro simulado':a.strip?'Traçado simulado':'Imagem de outro paciente'
+ const lesson=review&&s?.done&&imageLessons[c.id+'.'+id]
+ const info=a.realECG?'ECG de referência':a.motion?'Simulação animada · 6 s':a.spiral?'Registro simulado':a.strip?'Traçado simulado':'Imagem de outro paciente'
  const tips=a.motion?'Pause e arraste a barra para examinar o movimento.':a.strip?'Observe o ritmo e compare as derivações.':'Observe a imagem e formule sua interpretação.'
- const source=a.spiral?'Exemplo ilustrativo da Selvi, sem escala diagnóstica.':a.motion?'Animação didática da Selvi. '+link(a.source,'Referência técnica'):a.strip?'Traçado de ritmo sinusal gerado para esta estação.':credit(a)
+ const source=a.realECG?link('https://physionet.org/content/ptb-xl/1.0.3/','Wagner et al. · PhysioNet, PTB-XL 1.0.3, registro 08075')+' · Trechos traçados pela Selvi.':a.spiral?'Exemplo ilustrativo da Selvi, sem escala diagnóstica.':a.motion?'Animação didática da Selvi. '+link(a.source,'Referência técnica'):a.strip?'Traçado de ritmo sinusal gerado para esta estação.':credit(a)
  const controls=a.motion?`<div class="transport"><button type="button" class="run"></button><input type="range" min="0" max="6000" step="10" value="0" aria-label="Posição no clipe"><output>0,0 s</output></div>`:''
+ const picture=a.image?`<img alt="${esc(a.title)}" src="${a.image}">`:`<canvas width="${a.realECG?2700:800}" height="${a.realECG?1440:540}" role="img" aria-label="${esc(a.title)}"></canvas>`
+ const reportText=a.realECG?'Supra de ST em DII, DIII e aVF com alterações recíprocas em DI e aVL.':values.split('|').slice(1).join(' ')
  pop(name,`<div class="viewGrid">
   <div class="monitor">
    <div class="viewTop"><span>${esc(a.title)}</span><button type="button" class="zoomToggle" aria-pressed="false">Ampliar</button></div>
-   <div class="viewScroll" tabindex="0">${a.image?`<img alt="${esc(a.title)}" src="${a.image}">`:`<canvas width="800" height="540" role="img" aria-label="${esc(a.title)}"></canvas>`}</div>
+   <div class="viewScroll" tabindex="0">${lesson?`<div class="guideLayer">${picture}<svg aria-hidden="true" preserveAspectRatio="xMidYMid meet"></svg></div>`:picture}</div>
+   ${lesson?`<div class="markBar"><span>${a.motion?'Quadro de referência · 3 s':'Regiões de interesse'}</span><button type="button" class="showAreas"></button></div>`:''}
+   ${a.realECG?'<div id="fail" role="alert"></div>':''}
    ${controls}
    <div class="viewBottom"><span>${info}</span><label>Contraste <input type="range" min="65" max="180" value="100" aria-label="Contraste da imagem"></label></div>
   </div>
   <div class="reader">
-   <div class="label">${review?'Revisão':'Interpretação'}</div><h3>${review?'Compare os achados':'O que você observa?'}</h3>
-   <p>${tips} ${a.image?'As medidas e a lateralidade do caso são as do laudo simulado.':''}</p>
-   <details class="readReport" ${review?'open':''}><summary>Laudo simulado</summary><p>${esc(values.split('|').slice(1).join(' '))}</p></details>
+   ${lesson?guidedText(lesson,a.image):`<div class="label">Interpretação</div><h3>O que você observa?</h3>
+   <p>${tips} ${a.image?'As medidas e a lateralidade do caso são as do laudo simulado.':''}</p>`}
+   <details class="readReport"><summary>Laudo simulado</summary><p>${esc(reportText)}</p></details>
    ${a.clip?`<details class="realClip"><summary>Vídeo clínico de referência</summary><small>Outro paciente · ${esc(a.clip.note)}</small><video controls playsinline muted loop preload="none" aria-label="Vídeo de referência"></video><small>${credit(a.clip)}</small></details>`:''}
    <details><summary>Fonte e créditos</summary><small>${source}</small></details>
   </div></div>
   <div class="line viewExit">${review?'':btn('labs','Outros exames','soft')}${btn('close',review?'Voltar à nota':'Voltar à consulta','primary')}</div>`,true)
  const root=panel.querySelector('.monitor')
  if(!root)return
- const scroll=root.querySelector('.viewScroll'),media=scroll.firstElementChild
+ const scroll=root.querySelector('.viewScroll'),media=scroll.querySelector('img,canvas')
+ const guide=lesson?guidedOverlay(root,media,lesson):null
  const zoom=root.querySelector('.zoomToggle')
  zoom.onclick=()=>{
   const big=scroll.classList.toggle('magnified')
   zoom.setAttribute('aria-pressed',String(big));zoom.textContent=big?'Ajustar':'Ampliar'
   scroll.scrollLeft=(scroll.scrollWidth-scroll.clientWidth)/2
   scroll.scrollTop=(scroll.scrollHeight-scroll.clientHeight)/2
+  if(big)guide?.center()
  }
  root.querySelector('.viewBottom input').oninput=e=>media.style.filter='contrast('+e.target.value+'%)'
+ if(a.realECG)return ecg(media).then(()=>{if(root.querySelector('#fail').textContent)guide?.show(false)})
  if(a.image){
   media.onerror=()=>{
+   if(guide)root.querySelector('.guideLayer svg').innerHTML=''
    const retry=document.createElement('button')
    retry.className='soft';retry.textContent='Tentar carregar a imagem novamente'
    retry.onclick=()=>{retry.replaceWith(media);media.src=a.image}
@@ -107,9 +117,9 @@ function openViewer(id,name,values,review=false){
   }
   return
  }
- if(a.strip)return sinusStrip(media)
+ if(a.strip){sinusStrip(media);guide?.update();return}
  const ctx=media.getContext('2d'),play=root.querySelector('.run'),range=root.querySelector('.transport input'),out=root.querySelector('output')
- let position=0,started=0,frame,previous=-100,playing=false
+ let position=guide?3000:0,started=0,frame,previous=-100,playing=false
  const paint=()=>{
   a.draw(ctx,position/6000)
   range.value=position
@@ -122,13 +132,15 @@ function openViewer(id,name,values,review=false){
  }
  function run(enable){
   cancelAnimationFrame(frame)
+  if(enable)guide?.show(false)
   playing=enable
   play.textContent=playing?'Ⅱ  Pausar':'▶  Iniciar'
   if(playing){started=performance.now()-position;frame=requestAnimationFrame(animate)}
  }
  play.onclick=()=>run(!playing)
- range.oninput=()=>{run(false);position=Number(range.value);paint()}
- paint();run(!matchMedia('(prefers-reduced-motion: reduce)').matches)
+ range.oninput=()=>{run(false);guide?.show(false);position=Number(range.value);paint()}
+ if(guide)guide.locate=()=>{root.parentElement.querySelector('video')?.pause();run(false);position=3000;paint()}
+ paint();run(!guide&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
  if(a.clip){
   const clip=panel.querySelector('.realClip'),video=clip.querySelector('video')
   clip.ontoggle=()=>{

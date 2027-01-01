@@ -153,12 +153,3 @@ function evolutionCard(c){
   <details><summary>${question}</summary><p>${explanation}</p></details>
  </aside>`
 }
-function discussion(c){
- return `<h2>${c.dx.split('/')[0]}</h2><p>${c.start}. ${c.kind}. ${c.other}.</p>
- <p><b>Exame físico.</b> ${c.inspection}. ${c.focus}. ${soundChoices[c.audioKey]}.</p>
- <p><b>Investigação.</b> ${c.first}. ${c.second}.</p>
- <p><b>Prioridades.</b> ${c.initial}. ${c.next}.</p>
- <p><b>Compare com</b> ${c.diff.toLowerCase()}. Que achado acima mais favorece a hipótese principal?</p>
- ${evolutionCard(c)}
- <a href="${c.url}" target="_blank" rel="noopener">Consultar referência clínica ↗</a>`
-}

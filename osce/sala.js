@@ -257,7 +257,7 @@ function labs(){
 function test(id){
  mark(id);refresh()
  const [name,desc,values]=tests[id]
- if(visualExam(name))return openViewer(id,name,values)
+ if(id!=='ecg'&&visualExam(name))return openViewer(id,name,values)
  pop(name,'<div class="label">'+desc+'</div>'+(id==='ecg'?`<div class="trace" tabindex="0"><canvas width="2700" height="1440" role="img" aria-label="ECG de doze derivações e tira de ritmo DII"></canvas></div><div class="line"><small>25 mm/s · 10 mm/mV · 500 Hz</small>${btn('zoom','Ampliar','soft')}</div><p id="fail"></p>`:rows(values))+'<p class="note">Solicitado em '+stamp(s.time[id])+' de atendimento · '+(id==='ecg'?'Registro clínico didático':'Resultado fictício')+'</p><div class="line">'+btn('labs','Outros exames','soft')+btn('close','Voltar à consulta','primary')+'</div>',id==='ecg')
  if(id==='ecg')ecg($('canvas'))
 }
@@ -285,7 +285,7 @@ async function ecg(canvas){
   }
   c.stroke()
  }
- }catch{if(canvas.isConnected){$('#fail').innerHTML='Falha ao carregar o ECG. '+btn('test-ecg','Tentar novamente','soft')}}
+ }catch{if(canvas.isConnected&&$('#fail')){$('#fail').innerHTML='Falha ao carregar o ECG. '+btn(s?.done?'explain-ecg':'test-ecg','Tentar novamente','soft')}}
 }
 function team(last){
  const done=Object.keys(s.time).filter(id=>Object.hasOwn(actions,id))
@@ -343,7 +343,6 @@ function finish(expired){
 }
 function report(){
  screen('report','Casos clínicos')
- const studyImages=Object.entries(tests).filter(([k,[name]])=>k!=='ecg'&&visualExam(name)).map(([k,[name]])=>btn('review-'+k,'Rever · '+name+' ↗','soft reopen')).join('')
  const {score,grouped,alerts,log,penalty,deducted}=s.i?scoreCase(s):grade(s)
  const best=grouped.filter(g=>g.points<g.max).sort((a,b)=>a.points/a.max-b.points/b.max)[0]
  app.innerHTML=`<div class="label">${patient().specialty} · Estação ${digits(s.i+1)} · ${s.expired?'Tempo esgotado':'Atendimento concluído'} · ${stamp(s.used)}</div>
@@ -353,13 +352,7 @@ function report(){
  <div class="two"><section class="sheet"><h2>Critérios da nota</h2><p class="note">Abra cada área para conferir os pontos e as evidências.</p>
  ${grouped.map(g=>`<details ${g.name==='Raciocínio clínico'&&g.rows[0].earned>0&&!g.rows[0].ok?'open':''}><summary>${g.name}<b>${g.points} / ${g.max}</b></summary>${g.rows.map(r=>`<div class="criterion ${r.ok?'ok':r.earned>0?'partial':''}">${r.ok?ic('check'):r.earned>0?'<span class="partMark" aria-label="Crédito parcial">◐</span>':ic('close')}<div>${r.text}${!r.ok&&r.earned>0?'<small>Crédito parcial</small>':''}${r.note?'<small>'+r.note+'</small>':''}${r.evidence?'<small>“'+esc(r.evidence)+'”</small>':''}</div><b>${r.earned??(r.ok?r.max:0)}/${r.max}</b></div>`).join('')}${g.deducted?'<p class="note">Desconto por condutas inadequadas · −'+g.deducted+'</p>':''}</details>`).join('')}
  <p class="note">Nota formativa da Selvi. A hipótese pode receber crédito parcial. A correção por regras pode deixar passar sinônimos ou contradições. A técnica manual não é avaliada. O limite de 2 min é do jogo.</p></section>
- <section class="sheet review"><div class="label">Discussão do caso</div>${s.i?discussion(patient()):`<h2>Infarto com supra de ST inferior</h2>
- <p>O aperto retroesternal começou ao esforço e persistiu em repouso por 40 minutos. Irradiação para o braço esquerdo, sudorese e náusea reforçam a suspeita de isquemia.</p>
- <p><b>ECG.</b> O supra de ST em DII, DIII e aVF localiza a alteração na parede inferior. Há alterações recíprocas em DI e aVL. Uma primeira troponina abaixo do limite não afasta infarto precoce.</p>
- <p><b>Prioridade.</b> Acionar a equipe, monitorizar e obter ECG prontamente. Com esse traçado e o quadro clínico, ativar hemodinâmica para angioplastia primária sem esperar nova troponina. Considerar derivações direitas para avaliar o ventrículo direito.</p>
- <p><b>Diferencial.</b> Dissecção aórtica merece atenção pela gravidade. Ausência de dor em rasgo ou assimetria de pulsos não a exclui. As gravações ilustram bulhas regulares e respiração sem ruídos adventícios evidentes.</p>
- <a href="trilhas.html?r=3&n=20">Revisar o caminho do sangue ↗</a>
- <p class="note"><a href="https://academic.oup.com/ehjacc/article/13/1/55/7280662">Diretriz ESC sobre síndromes coronarianas agudas</a> · <a href="https://linhasdecuidado.saude.gov.br/portal/infarto-agudo-do-miocardio/unidade-de-pronto-atendimento/acolhimento-triagem/">Ministério da Saúde</a></p>`}${s.i?'':evolutionCard(patient())}${studyImages}</section></div>
+ <section class="sheet review">${discussion(patient())}</section></div>
  ${timeline(log,penalty,deducted)}<details class="sources"><summary>Minha resposta e conversa</summary>${['dx',...(s.i?[]:['trace']),'sounds','reason','diff','priority','plan'].map(k=>'<p>'+esc((s.i?{sounds:soundChoices,priority:priorities}:answers)[k]?.[s.form[k]]||s.form[k]||'—')+'</p>').join('')}${s.messages.map(m=>'<p><b>'+esc(m.q)+'</b><br>'+esc(m.reply)+'</p>').join('')}</details>
  <div class="line end">${btn('exit','Casos clínicos','soft')}${btn('again','Refazer estação','soft')}${btn('next','Próximo caso'+ic('send'),'primary')}</div>${sources()}`
 }
@@ -393,7 +386,7 @@ document.addEventListener('click',e=>{
  case 'act':if(s.order.includes(k)&&!has(k)){mark(k);team(k)}break
  case 'labs':labs();break
  case 'test':if(inConsultation())test(k);break
- case 'review':if(s?.done&&tests[k])openViewer(k,tests[k][0],tests[k][2],true);break
+ case 'explain':if(s?.done&&tests[k]&&imageLessons[patient().id+'.'+k])openViewer(k,tests[k][0],tests[k][2],true);break
  case 'file':pop('Ficha do paciente',`<div class="person"><img src="${patient().photo}" alt=""><h3>${patient().name}<br>${patient().age} anos · ${patient().sex}</h3></div>`+$('.record dl').outerHTML+btn('close','Voltar','soft full'));break
  case 'zoom':b.textContent=$('.trace').classList.toggle('zoom')?'Ajustar':'Ampliar';break
  case 'final':finalForm();break
